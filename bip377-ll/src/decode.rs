@@ -6,17 +6,17 @@ use crate::{
     DIRECTION_RESPONSE, ErrorInfo, Invalid, MAGIC, MAX_DESCRIPTOR_ALIAS, Message, MessageType,
     Request, RequestId, Response, STATUS_ERROR, SignResponseKind, TYPE_MASK,
     reader::{self, Reader},
-    types::Fingerprint,
+    types::{Fingerprint, ShrincsKey},
 };
 #[cfg(feature = "signer")]
 use crate::{
-    request,
+    VERSION_2, request,
     types::{DerivationPath, SecretKey},
 };
 #[cfg(feature = "coordinator")]
 use crate::{
     response, sp,
-    types::{ExtendedKey, PublicKey, ShrincsKey},
+    types::{ExtendedKey, PublicKey},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,8 +102,10 @@ impl From<reader::Error> for Error {
 pub fn decode(bytes: &[u8]) -> Result<Message, Error> {
     let mut reader = Reader::new(bytes);
     read_magic(&mut reader)?;
-    // The minimum version is 1.
-    if reader.take_u8()? == 0 {
+    // The minimum version is 1. A newer version only appends fields, so anything
+    // above VERSION_2 parses as VERSION_2.
+    let version = reader.take_u8()?;
+    if version == 0 {
         return Err(Error::ReservedVersion);
     }
     let msg_type = reader.take_u8()?;
@@ -117,12 +119,17 @@ pub fn decode(bytes: &[u8]) -> Result<Message, Error> {
     if response {
         decode_response(&mut reader, id, error, message_type).map(Message::Response)
     } else {
-        decode_request(&mut reader, id, message_type).map(Message::Request)
+        decode_request(&mut reader, id, version, message_type).map(Message::Request)
     }
 }
 
 #[cfg(not(feature = "signer"))]
-fn decode_request(_: &mut Reader<'_>, _: RequestId, _: MessageType) -> Result<Request, Error> {
+fn decode_request(
+    _: &mut Reader<'_>,
+    _: RequestId,
+    _: u8,
+    _: MessageType,
+) -> Result<Request, Error> {
     Err(Error::DirectionDisabled)
 }
 
@@ -130,6 +137,7 @@ fn decode_request(_: &mut Reader<'_>, _: RequestId, _: MessageType) -> Result<Re
 fn decode_request(
     reader: &mut Reader<'_>,
     id: RequestId,
+    version: u8,
     message_type: MessageType,
 ) -> Result<Request, Error> {
     let body = match message_type {
@@ -140,7 +148,7 @@ fn decode_request(
             request::Body::RegisterDescriptor(read_register_request(reader)?)
         }
         MessageType::AddressVerification => {
-            request::Body::VerifyAddress(read_verify_address_request(reader)?)
+            request::Body::VerifyAddress(read_verify_address_request(reader, version)?)
         }
         MessageType::Signing => request::Body::Sign(read_sign_request(reader)?),
         MessageType::NoncePreparation => request::Body::PrepareNonces(read_prepare_nonces(reader)?),
@@ -237,18 +245,39 @@ fn read_unregister_request(
 }
 
 #[cfg(feature = "signer")]
-fn read_verify_address_request(reader: &mut Reader<'_>) -> Result<request::VerifyAddress, Error> {
+fn read_verify_address_request(
+    reader: &mut Reader<'_>,
+    version: u8,
+) -> Result<request::VerifyAddress, Error> {
     let descriptor_alias = read_descriptor_alias(reader)?;
     let derivation_path = read_path(reader)?;
     let address = reader.take_option(Reader::take_string)?;
     let descriptor = reader.take_option(read_descriptor_body)?;
     let proof = reader.take_option(Reader::take_bytes)?;
+    let shrincs_keys = if version >= VERSION_2 {
+        reader.take_option(|r| r.take_vec(read_shrincs_key_entry))?
+    } else {
+        None
+    };
     Ok(request::VerifyAddress {
         descriptor_alias,
         derivation_path,
         address,
         descriptor,
         proof,
+        shrincs_keys,
+    })
+}
+
+#[cfg(feature = "signer")]
+fn read_shrincs_key_entry(reader: &mut Reader<'_>) -> Result<request::ShrincsKeyEntry, Error> {
+    let fingerprint = read_fingerprint(reader)?;
+    let derivation_path = read_path(reader)?;
+    let key = read_shrincs_key(reader)?;
+    Ok(request::ShrincsKeyEntry {
+        fingerprint,
+        derivation_path,
+        key,
     })
 }
 
@@ -638,7 +667,6 @@ fn read_pubkey(reader: &mut Reader<'_>) -> Result<PublicKey, Error> {
     Ok(PublicKey(reader.take_array()?))
 }
 
-#[cfg(feature = "coordinator")]
 fn read_shrincs_key(reader: &mut Reader<'_>) -> Result<ShrincsKey, Error> {
     Ok(ShrincsKey(reader.take_array()?))
 }

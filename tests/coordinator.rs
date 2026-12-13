@@ -247,15 +247,29 @@ fn a_bip380_descriptor_is_sent_as_its_string() {
 
 #[test]
 fn verify_address_request_encodes_each_address_kind() {
-    for (address, expected) in [
-        (None, None),
+    let shrincs_keys = vec![request::ShrincsKeyEntry {
+        fingerprint: bip32::Fingerprint::from([1, 2, 3, 4]),
+        derivation_path: path("m/87'/0'/0'/2/0/5"),
+        key: ShrincsKey([0x15; 48]),
+    }];
+    let ll_shrincs_keys = vec![ll::request::ShrincsKeyEntry {
+        fingerprint: ll::types::Fingerprint([1, 2, 3, 4]),
+        derivation_path: common::path("m/87'/0'/0'/2/0/5"),
+        key: ShrincsKey([0x15; 48]),
+    }];
+    for (address, expected, shrincs_keys, ll_shrincs_keys) in [
+        (None, None, None, None),
         (
             Some(Address::Bitcoin(address(ADDRESS))),
             Some(ADDRESS.to_string()),
+            Some(shrincs_keys),
+            Some(ll_shrincs_keys),
         ),
         (
             Some(Address::SilentPayment(sp_address())),
             Some(SP_ADDRESS.to_string()),
+            None,
+            None,
         ),
     ] {
         assert_eq!(
@@ -265,6 +279,7 @@ fn verify_address_request_encodes_each_address_kind() {
                 address,
                 descriptor: None,
                 proof: Some(vec![0xaa; 32]),
+                shrincs_keys,
             })),
             ll::request::Body::VerifyAddress(ll::request::VerifyAddress {
                 descriptor_alias: "main".to_string(),
@@ -272,6 +287,7 @@ fn verify_address_request_encodes_each_address_kind() {
                 address: expected,
                 descriptor: None,
                 proof: Some(vec![0xaa; 32]),
+                shrincs_keys: ll_shrincs_keys,
             })
         );
     }

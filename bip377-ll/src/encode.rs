@@ -2,14 +2,14 @@ use alloc::{string::String, vec::Vec};
 
 use crate::{
     DIRECTION_REQUEST, DIRECTION_RESPONSE, ErrorInfo, Invalid, MAGIC, MAX_DESCRIPTOR_ALIAS,
-    MessageType, REQUEST_ID_LEN, RequestId, STATUS_ERROR, STATUS_OK, VERSION,
+    MessageType, REQUEST_ID_LEN, RequestId, STATUS_ERROR, STATUS_OK, VERSION_1, types::ShrincsKey,
 };
 #[cfg(feature = "coordinator")]
-use crate::{Request, request, types::DerivationPath};
+use crate::{Request, VERSION_2, request, types::DerivationPath};
 #[cfg(feature = "signer")]
 use crate::{
     Response, SignResponseKind, response, sp,
-    types::{ExtendedKey, PublicKey, ShrincsKey, TAP_LEAF_HASH_LEN},
+    types::{ExtendedKey, PublicKey, TAP_LEAF_HASH_LEN},
 };
 
 #[cfg(feature = "signer")]
@@ -80,7 +80,13 @@ impl From<Invalid> for Error {
 
 #[cfg(feature = "coordinator")]
 pub fn encode_request(request: &Request) -> Result<Vec<u8>, Error> {
-    let mut out = envelope(request.body.message_type(), false, false, request.id);
+    let mut out = envelope(
+        request.body.message_type(),
+        request_version(&request.body),
+        false,
+        false,
+        request.id,
+    );
     encode_request_body(&mut out, &request.body)?;
     Ok(out)
 }
@@ -97,15 +103,37 @@ pub fn encode_response(response: &Response) -> Result<Vec<u8>, Error> {
         }
     }
     let status = matches!(response.body, response::Body::Error(_));
-    let mut out = envelope(response.body.message_type(), true, status, response.id);
+    let mut out = envelope(
+        response.body.message_type(),
+        VERSION_1,
+        true,
+        status,
+        response.id,
+    );
     encode_response_body(&mut out, &response.body)?;
     Ok(out)
 }
 
-fn envelope(message_type: MessageType, response: bool, error: bool, id: RequestId) -> Vec<u8> {
+// The lowest version holding the message's fields, so a parser of an older version
+// reads every message that does not need a newer field.
+#[cfg(feature = "coordinator")]
+fn request_version(body: &request::Body) -> u8 {
+    match body {
+        request::Body::VerifyAddress(request) if request.shrincs_keys.is_some() => VERSION_2,
+        _ => VERSION_1,
+    }
+}
+
+fn envelope(
+    message_type: MessageType,
+    version: u8,
+    response: bool,
+    error: bool,
+    id: RequestId,
+) -> Vec<u8> {
     let mut out = Vec::with_capacity(MAGIC.len() + 2 /* VERSION */ + REQUEST_ID_LEN);
     out.extend_from_slice(MAGIC);
-    out.push(VERSION);
+    out.push(version);
     out.push(
         message_type.value()
             | if response {
@@ -179,7 +207,24 @@ fn encode_verify_address_request(
     write_option(out, request.descriptor.as_ref(), write_descriptor_body)?;
     write_option(out, request.proof.as_ref(), |out, bytes| {
         write_bytes(out, bytes)
-    })
+    })?;
+    // absent, the message is version 1, which ends at POR
+    if let Some(entries) = &request.shrincs_keys {
+        write_option(out, Some(entries), |out, entries| {
+            write_vec(out, entries, write_shrincs_key_entry)
+        })?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "coordinator")]
+fn write_shrincs_key_entry(
+    out: &mut Vec<u8>,
+    entry: &request::ShrincsKeyEntry,
+) -> Result<(), Error> {
+    out.extend_from_slice(&entry.fingerprint.0);
+    write_path(out, &entry.derivation_path)?;
+    write_shrincs_key(out, &entry.key)
 }
 
 #[cfg(feature = "coordinator")]
@@ -581,7 +626,6 @@ fn write_extended_key(out: &mut Vec<u8>, key: &ExtendedKey) -> Result<(), Error>
     Ok(())
 }
 
-#[cfg(feature = "signer")]
 fn write_shrincs_key(out: &mut Vec<u8>, key: &ShrincsKey) -> Result<(), Error> {
     write_array(out, &key.0)
 }

@@ -120,6 +120,15 @@ pub struct VerifyAddress {
     pub address: *const c_char,
     pub descriptor: *const DescriptorBody,
     pub proof: Bytes,
+    pub shrincs_keys: List<ShrincsKeyEntry>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ShrincsKeyEntry {
+    pub fingerprint: [u8; FINGERPRINT_LEN],
+    pub derivation_path: Path,
+    pub key: [u8; SHRINCS_KEY_LEN],
 }
 
 #[repr(C)]

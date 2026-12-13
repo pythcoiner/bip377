@@ -2,7 +2,7 @@ use alloc::{format, string::String, vec::Vec};
 
 use crate::{
     backend::Backend,
-    ll::{self, RequestId, SignResponseKind, request::UnregisterDescriptor},
+    ll::{self, RequestId, SignResponseKind, request::UnregisterDescriptor, types::ShrincsKey},
 };
 
 const HARDENED: u32 = 0x8000_0000;
@@ -43,6 +43,14 @@ pub struct VerifyAddress<B: Backend> {
     pub address: Option<B::Address>,
     pub descriptor: Option<DescriptorBody<B>>,
     pub proof: Option<Vec<u8>>,
+    pub shrincs_keys: Option<Vec<ShrincsKeyEntry<B>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShrincsKeyEntry<B: Backend> {
+    pub fingerprint: B::Fingerprint,
+    pub derivation_path: B::DerivationPath,
+    pub key: ShrincsKey,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +187,20 @@ impl<B: Backend> From<&VerifyAddress<B>> for ll::request::VerifyAddress {
             address: verify.address.as_ref().map(B::to_ll_address),
             descriptor: verify.descriptor.as_ref().map(Into::into),
             proof: verify.proof.clone(),
+            shrincs_keys: verify
+                .shrincs_keys
+                .as_ref()
+                .map(|entries| entries.iter().map(Into::into).collect()),
+        }
+    }
+}
+
+impl<B: Backend> From<&ShrincsKeyEntry<B>> for ll::request::ShrincsKeyEntry {
+    fn from(entry: &ShrincsKeyEntry<B>) -> Self {
+        Self {
+            fingerprint: B::to_ll_fingerprint(&entry.fingerprint),
+            derivation_path: B::to_ll_path(&entry.derivation_path),
+            key: entry.key,
         }
     }
 }

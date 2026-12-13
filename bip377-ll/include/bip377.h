@@ -308,11 +308,23 @@ typedef struct {
 } bip377_unregister_descriptor;
 
 typedef struct {
+    uint8_t fingerprint[BIP377_FINGERPRINT_LEN];
+    bip377_path derivation_path; /* from the master key, ending with the leg and index */
+    uint8_t key[BIP377_SHRINCS_KEY_LEN];
+} bip377_shrincs_key_entry;
+
+typedef struct {
+    const bip377_shrincs_key_entry *ptr;
+    size_t len;
+} bip377_shrincs_key_entry_list;
+
+typedef struct {
     const char *descriptor_alias;
     bip377_path derivation_path;
     const char *address;                      /* NULL when absent */
     const bip377_descriptor_body *descriptor; /* NULL when absent */
     bip377_bytes proof;                       /* ptr NULL when absent */
+    bip377_shrincs_key_entry_list shrincs_keys; /* ptr NULL when absent */
 } bip377_verify_address;
 
 typedef struct {

@@ -9,7 +9,7 @@ use bip377_ll::{
     Message, MessageType, Request, RequestId, SignResponseKind, decode,
     ffi::{self, bip377_request_decode, bip377_request_free, types},
     request::{self, DescriptorBody, Scan, SpKeys},
-    types::{DerivationPath, Fingerprint, SecretKey},
+    types::{DerivationPath, Fingerprint, SecretKey, ShrincsKey},
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -112,6 +112,16 @@ unsafe fn request_body(view: &types::Request) -> request::Body {
                 address: unsafe { optional_string(body.address) },
                 descriptor: unsafe { descriptor_body(body.descriptor) },
                 proof: unsafe { optional_bytes(body.proof) },
+                shrincs_keys: (!body.shrincs_keys.is_absent()).then(|| {
+                    unsafe { body.shrincs_keys.as_slice() }
+                        .iter()
+                        .map(|entry| request::ShrincsKeyEntry {
+                            fingerprint: Fingerprint(entry.fingerprint),
+                            derivation_path: unsafe { path(entry.derivation_path) },
+                            key: ShrincsKey(entry.key),
+                        })
+                        .collect()
+                }),
             })
         }
         MessageType::Signing => {

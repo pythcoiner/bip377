@@ -12,9 +12,9 @@ use bip377_ll::ffi::types::{
     AddressUri, Bip388, Buf, Bytes, Descriptor, DescriptorBody, DescriptorValue, Ecdsa, ErrorBody,
     FirmwareVersion, GetKeys, Info, IssueShrincsKeys, Keys, List, MusigPartialSig, MusigPubNonce,
     NoncesPrepared, Path, PrepareNonces, RegisterDescriptor, Registration, Request, RequestBody,
-    Response, ResponseBody, ScanValue, Shrincs, ShrincsKeysIssued, Sign, Signature, SignatureValue,
-    Signed, SignedValue, SpDleqProof, SpEcdhShare, SpKeys, TapKey, TapScript, UnregisterDescriptor,
-    Unregistered, VerifyAddress,
+    Response, ResponseBody, ScanValue, Shrincs, ShrincsKeyEntry, ShrincsKeysIssued, Sign,
+    Signature, SignatureValue, Signed, SignedValue, SpDleqProof, SpEcdhShare, SpKeys, TapKey,
+    TapScript, UnregisterDescriptor, Unregistered, VerifyAddress,
 };
 
 macro_rules! check {
@@ -43,13 +43,15 @@ fn the_c_mirror_matches_the_header() {
         List<Descriptor> => 16, 8;
         GetKeys => 16, 8;
         RegisterDescriptor => 16, 8;
-        VerifyAddress => 56, 8;
+        ShrincsKeyEntry => 72, 8;
+        List<ShrincsKeyEntry> => 16, 8;
+        VerifyAddress => 72, 8;
         Sign => 40, 8;
         PrepareNonces => 64, 8;
         UnregisterDescriptor => 8, 8;
         IssueShrincsKeys => 40, 8;
-        RequestBody => 64, 8;
-        Request => 72, 8;
+        RequestBody => 72, 8;
+        Request => 80, 8;
         FirmwareVersion => 8, 2;
         Keys => 56, 8;
         Info => 48, 8;
@@ -98,6 +100,9 @@ fn the_c_mirror_matches_the_header() {
     assert_eq!(offset_of!(NoncesPrepared, session_ref), 5);
     assert_eq!(offset_of!(NoncesPrepared, nonces), 16);
     assert_eq!(offset_of!(Shrincs, signature), 80);
+    assert_eq!(offset_of!(ShrincsKeyEntry, derivation_path), 8);
+    assert_eq!(offset_of!(ShrincsKeyEntry, key), 24);
+    assert_eq!(offset_of!(VerifyAddress, shrincs_keys), 56);
     assert_eq!(offset_of!(SpKeys, spend_path), 8);
     assert_eq!(offset_of!(SpKeys, scan_kind), 24);
     assert_eq!(offset_of!(SpKeys, scan), 32);

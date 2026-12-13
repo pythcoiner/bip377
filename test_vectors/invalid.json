@@ -145,6 +145,22 @@
       "decode_error": true
     },
     {
+      "name": "invalid_shrincs_keys_missing",
+      "description": "address_verification_request with VERSION 0x02 but nothing after POR: the input ends before the PRESENCE byte of SHRINCS_KEYS, a field of version 0x02.",
+      "direction": "request",
+      "hex": "42495033373702040001046d61696e010000000701076263317178797a01012277706b68285b30303030303030302f3834682f31682f30685d787075622f302f2a2901045a5a5a5a",
+      "decode_only": true,
+      "decode_error": true
+    },
+    {
+      "name": "invalid_shrincs_keys_presence",
+      "description": "address_verification_shrincs_request with the PRESENCE byte of SHRINCS_KEYS 0x02.",
+      "direction": "request",
+      "hex": "42495033373702040001046d61696e02000000000000000501076263317a78797a01017f6d72287b706b285b30303030303030302f3837682f30682f30685d787075622f3c303b313e2f2a292c616e645f7628763a736872696e6373285b30303030303030302f3837682f30682f30682f325d3c303b313e2f2a292c706b285b30303030303030302f3837682f30682f30685d787075622f3c323b333e2f2a29297d290002010000000006800000578000000080000000000000020000000000000005151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515",
+      "decode_only": true,
+      "decode_error": true
+    },
+    {
       "name": "invalid_bool",
       "description": "register_descriptor_response_registered with the REGISTERED value 0x02, neither 0x00 nor 0x01.",
       "direction": "response",

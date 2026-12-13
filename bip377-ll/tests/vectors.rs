@@ -141,17 +141,37 @@ fn unregister_descriptor_messages() -> Vec<(&'static str, Message)> {
     ]
 }
 
+fn address_verification_request() -> Message {
+    request(request::Body::VerifyAddress(request::VerifyAddress {
+        descriptor_alias: "main".to_string(),
+        derivation_path: path("m/7"),
+        address: Some("bc1qxyz".to_string()),
+        descriptor: Some(bip380()),
+        proof: Some(vec![0x5a; 4]),
+        shrincs_keys: None,
+    }))
+}
+
+fn address_verification_shrincs_request() -> Message {
+    request(request::Body::VerifyAddress(request::VerifyAddress {
+        descriptor_alias: "main".to_string(),
+        derivation_path: path("m/0/5"),
+        address: Some("bc1zxyz".to_string()),
+        descriptor: Some(mr_descriptor()),
+        proof: None,
+        shrincs_keys: Some(vec![request::ShrincsKeyEntry {
+            fingerprint: Fingerprint([0; 4]),
+            derivation_path: path("m/87'/0'/0'/2/0/5"),
+            key: ShrincsKey([0x15; 48]),
+        }]),
+    }))
+}
+
 fn address_verification_messages() -> Vec<(&'static str, Message)> {
     vec![
         (
             "address_verification_request",
-            request(request::Body::VerifyAddress(request::VerifyAddress {
-                descriptor_alias: "main".to_string(),
-                derivation_path: path("m/7"),
-                address: Some("bc1qxyz".to_string()),
-                descriptor: Some(bip380()),
-                proof: Some(vec![0x5a; 4]),
-            })),
+            address_verification_request(),
         ),
         (
             "address_verification_sp_request",
@@ -161,6 +181,7 @@ fn address_verification_messages() -> Vec<(&'static str, Message)> {
                 address: Some("sp1qxyz".to_string()),
                 descriptor: Some(sp_keys()),
                 proof: None,
+                shrincs_keys: None,
             })),
         ),
         (
@@ -171,6 +192,7 @@ fn address_verification_messages() -> Vec<(&'static str, Message)> {
                 address: Some("sp1qxyz".to_string()),
                 descriptor: Some(sp_keys()),
                 proof: Some(vec![0x5a; 4]),
+                shrincs_keys: None,
             })),
         ),
         (
@@ -181,7 +203,12 @@ fn address_verification_messages() -> Vec<(&'static str, Message)> {
                 address: Some("sp1qxyz".to_string()),
                 descriptor: Some(sp_foreign_scan_keys()),
                 proof: None,
+                shrincs_keys: None,
             })),
+        ),
+        (
+            "address_verification_shrincs_request",
+            address_verification_shrincs_request(),
         ),
         (
             "address_verification_response_uri",
@@ -598,16 +625,28 @@ fn error_messages() -> Vec<(&'static str, Message)> {
 fn versioning_messages() -> Vec<(&'static str, Message)> {
     vec![
         (
-            "versioning_get_keys_request_version_two",
+            "versioning_get_keys_request_version_three",
             request(request::Body::GetKeys(request::GetKeys {
                 keys: vec![path("m/48'/0'/0'/2'")],
             })),
         ),
         (
-            "versioning_address_uri_response_version_two",
+            "versioning_address_uri_response_version_three",
             response(response::Body::AddressUri(response::AddressUri {
                 uri: "bitcoin:bc1qxyz".to_string(),
             })),
+        ),
+        (
+            "versioning_address_verification_request_version_one_trailing",
+            address_verification_request(),
+        ),
+        (
+            "versioning_address_verification_request_version_two_without_shrincs_keys",
+            address_verification_request(),
+        ),
+        (
+            "versioning_address_verification_shrincs_request_version_three",
+            address_verification_shrincs_request(),
         ),
     ]
 }
@@ -667,6 +706,14 @@ fn invalid_errors() -> Vec<(&'static str, Error)> {
         (
             "invalid_shrincs_keys_empty",
             Error::Invalid(Invalid::EmptyShrincsKeys),
+        ),
+        (
+            "invalid_shrincs_keys_missing",
+            Error::Read(reader::Error::Truncated),
+        ),
+        (
+            "invalid_shrincs_keys_presence",
+            Error::Read(reader::Error::InvalidPresence(0x02)),
         ),
         (
             "invalid_bool",

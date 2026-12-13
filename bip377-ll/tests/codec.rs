@@ -126,7 +126,7 @@ fn decode_accepts_a_version_one_blob() {
 fn decode_ignores_trailing_bytes_of_a_newer_version() {
     let request = get_keys_request();
     let mut bytes = encode_request(&request).unwrap();
-    bytes[VERSION_OFFSET] = 2;
+    bytes[VERSION_OFFSET] = 3;
     bytes.extend_from_slice(&[0xaa, 0xbb, 0xcc]);
     assert_eq!(decode(&bytes), Ok(Message::Request(request)));
 }
@@ -549,6 +549,7 @@ mod sp_keys {
                 address: None,
                 descriptor: Some(descriptor),
                 proof: None,
+                shrincs_keys: None,
             }),
         }
     }

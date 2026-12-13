@@ -151,6 +151,7 @@ impl Builder<'_> {
                     address: self.option(Self::string),
                     descriptor: self.option(Self::descriptor_body),
                     proof: self.option(Self::bytes),
+                    shrincs_keys: self.option(|builder| builder.vec(Self::shrincs_key_entry)),
                 })
             }
             MessageType::Signing => request::Body::Sign(request::Sign {
@@ -191,6 +192,14 @@ impl Builder<'_> {
             alias: self.alias(),
             descriptor: self.option(Self::descriptor_body),
             proof: self.option(Self::bytes),
+        }
+    }
+
+    fn shrincs_key_entry(&mut self) -> request::ShrincsKeyEntry {
+        request::ShrincsKeyEntry {
+            fingerprint: Fingerprint(self.array()),
+            derivation_path: self.path(),
+            key: ShrincsKey(self.array()),
         }
     }
 
