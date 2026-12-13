@@ -7,7 +7,7 @@ use crate::{
     REQUEST_ID_LEN,
     types::{
         DLEQ_PROOF_LEN, EXTENDED_KEY_LEN, FINGERPRINT_LEN, MUSIG_PARTIAL_SIG_LEN,
-        MUSIG_PUB_NONCE_LEN, PUBLIC_KEY_LEN, SECRET_KEY_LEN, TAP_LEAF_HASH_LEN,
+        MUSIG_PUB_NONCE_LEN, PUBLIC_KEY_LEN, SECRET_KEY_LEN, SHRINCS_KEY_LEN, TAP_LEAF_HASH_LEN,
     },
 };
 
@@ -90,6 +90,7 @@ pub union RequestBody {
     pub sign: Sign,
     pub prepare_nonces: PrepareNonces,
     pub unregister_descriptor: UnregisterDescriptor,
+    pub issue_shrincs_keys: IssueShrincsKeys,
 }
 
 #[repr(C)]
@@ -159,6 +160,18 @@ pub struct PrepareNonces {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct IssueShrincsKeys {
+    pub descriptor: *const Descriptor,
+    pub derivation_path: Path,
+    pub leg: u32,
+    pub start: u32,
+    /// 0 or 1.
+    pub has_end: u8,
+    pub end: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DescriptorBody {
     /// A `DescriptorForm` value, which selects the `value` arm.
     pub tag: u8,
@@ -214,6 +227,7 @@ pub union ResponseBody {
     pub signed: Signed,
     pub nonces_prepared: NoncesPrepared,
     pub unregistered: Unregistered,
+    pub shrincs_keys_issued: ShrincsKeysIssued,
     pub info: Info,
     pub error: ErrorBody,
 }
@@ -386,6 +400,12 @@ pub struct NoncesPrepared {
     pub session_id: [u8; 4],
     pub session_ref: [u8; 4],
     pub nonces: List<[u8; MUSIG_PUB_NONCE_LEN]>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ShrincsKeysIssued {
+    pub keys: List<[u8; SHRINCS_KEY_LEN]>,
 }
 
 #[repr(C)]

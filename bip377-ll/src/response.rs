@@ -4,7 +4,7 @@ use crate::{
     Invalid, MAX_DESCRIPTOR_ALIAS, MessageType, sp,
     types::{
         DLEQ_PROOF_LEN, ECDSA_SIGNATURE_MAX_LEN, ExtendedKey, Fingerprint, MUSIG_PARTIAL_SIG_LEN,
-        MUSIG_PUB_NONCE_LEN, PublicKey, SCHNORR_SIGNATURE_LEN,
+        MUSIG_PUB_NONCE_LEN, PublicKey, SCHNORR_SIGNATURE_LEN, ShrincsKey,
     },
 };
 
@@ -17,6 +17,7 @@ pub enum Body {
     Signed(Signed),
     NoncesPrepared(NoncesPrepared),
     Unregistered(Unregistered),
+    ShrincsKeysIssued(ShrincsKeysIssued),
     Error(ErrorBody),
 }
 
@@ -36,6 +37,7 @@ impl From<&Body> for MessageType {
             Body::Signed(_) => Self::Signing,
             Body::NoncesPrepared(_) => Self::NoncePreparation,
             Body::Unregistered(_) => Self::UnregisterDescriptor,
+            Body::ShrincsKeysIssued(_) => Self::ShrincsKeyIssuance,
             Body::Error(e) => e.message_type,
         }
     }
@@ -257,6 +259,21 @@ pub struct NoncesPrepared {
 pub struct Session {
     pub session_id: [u8; 4],
     pub session_ref: [u8; 4],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShrincsKeysIssued {
+    /// The entry at `j` is the key of child index `start + j`, with the request's `start`.
+    pub keys: Vec<ShrincsKey>,
+}
+
+impl ShrincsKeysIssued {
+    pub fn validate(&self) -> Result<(), Invalid> {
+        if self.keys.is_empty() {
+            return Err(Invalid::EmptyShrincsKeys);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

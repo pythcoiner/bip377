@@ -2,7 +2,8 @@
 
 Rust implementation of [BIP-377](https://github.com/bitcoin/bips/pull/2353): the byte encoding of the messages a
 coordinator and a signer exchange (Get Info, Get Keys, Register Descriptor,
-Address Verification, Signing, Nonce Preparation, Unregister Descriptor). The
+Address Verification, Signing, Nonce Preparation, Unregister Descriptor, SHRINCS Key
+Issuance). The
 format is specified in BIP-377, except the nonce cache (Nonce Preparation and
 one-round MuSig2 Signing), which is ahead of the BIP and described in
 [NONCE_CACHE.md](NONCE_CACHE.md) until it lands there. The P2MR and SHRINCS
@@ -66,12 +67,12 @@ Keys and Info come back with `bip32::Xpub` and `bip32::Fingerprint`, signatures 
 as `Psbt`. A BIP-380 descriptor goes out as a
 `miniscript::Descriptor<DescriptorPublicKey>` (multipath keys included), written in
 its string form with its checksum, and a BIP-388 key as a `request::KeyInfo` (an
-optional origin and an `Xpub`). Registration, NoncesPrepared, Unregistered and
-Error answers carry no `bitcoin` type and are the codec's own types from
-`bip377::ll::response`.
+optional origin and an `Xpub`). Registration, NoncesPrepared, Unregistered,
+ShrincsKeysIssued and Error answers carry no `bitcoin` type and are the codec's own
+types from `bip377::ll::response`.
 
-The MuSig2 public nonces, the BIP-374 DLEQ proofs, the BIP-388 policy template and
-opaque data (aliases, proofs of registration, nonce session IDs) stay raw. A PSBT
+The MuSig2 public nonces, the BIP-374 DLEQ proofs, the SHRINCS public keys, the
+BIP-388 policy template and opaque data (aliases, proofs of registration, nonce session IDs) stay raw. A PSBT
 v2 answer fails to convert.
 
 The Address Verification answer is a BIP-321 URI on the wire. `decode_response`
@@ -171,7 +172,8 @@ so each only compiles when the backend is that same release.
 [`test_vectors/`](test_vectors) holds the machine-checkable vectors of the
 specification, one JSON file per operation (see the Test Vectors section of
 [BIP-377](https://github.com/bitcoin/bips/pull/2353) for their format). `nonce_cache.json` and the nonce entries of `invalid.json`
-are ahead of the BIP (see [NONCE_CACHE.md](NONCE_CACHE.md)).
+are ahead of the BIP (see [NONCE_CACHE.md](NONCE_CACHE.md)). `shrincs_key_issuance.json`
+and the SHRINCS entries of `invalid.json` follow the SHRINCS BIP draft.
 `bip377-ll/tests/vectors.rs` checks every one of them.
 
 ## Development

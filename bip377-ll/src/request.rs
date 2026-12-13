@@ -14,6 +14,7 @@ pub enum Body {
     Sign(Sign),
     PrepareNonces(PrepareNonces),
     UnregisterDescriptor(UnregisterDescriptor),
+    IssueShrincsKeys(IssueShrincsKeys),
 }
 
 impl Body {
@@ -32,6 +33,7 @@ impl From<&Body> for MessageType {
             Body::Sign(_) => Self::Signing,
             Body::PrepareNonces(_) => Self::NoncePreparation,
             Body::UnregisterDescriptor(_) => Self::UnregisterDescriptor,
+            Body::IssueShrincsKeys(_) => Self::ShrincsKeyIssuance,
         }
     }
 }
@@ -104,6 +106,27 @@ impl PrepareNonces {
         }
         if self.end.is_some_and(|end| self.start > end) {
             return Err(Invalid::ReversedExpressionRange);
+        }
+        Ok(())
+    }
+}
+
+/// The key of child index `i` is the SHRINCS key at `derivation_path / leg / i`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueShrincsKeys {
+    pub descriptor: Option<Descriptor>,
+    /// The origin of the SHRINCS key expression, from the master key.
+    pub derivation_path: DerivationPath,
+    pub leg: u32,
+    pub start: u32,
+    /// Absent, only `start` is requested.
+    pub end: Option<u32>,
+}
+
+impl IssueShrincsKeys {
+    pub fn validate(&self) -> Result<(), Invalid> {
+        if self.end.is_some_and(|end| self.start > end) {
+            return Err(Invalid::ReversedChildRange);
         }
         Ok(())
     }

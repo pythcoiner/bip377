@@ -1,0 +1,39 @@
+{
+  "vectors": [
+    {
+      "name": "shrincs_key_issuance_request",
+      "description": "SHRINCS Key Issuance request for the receive keys of child indices 0 and 1: DESCRIPTOR absent (PRESENCE 0x00), DERIVATION_PATH m/87'/0'/0'/2 (CHILD_COUNT 4 and four 4-byte big-endian children), LEG 0, START 0 (each 4 bytes big-endian) and END 1 (PRESENCE 0x01 then 4 bytes big-endian).",
+      "direction": "request",
+      "hex": "4249503337370108000100048000005780000000800000000000000200000000000000000100000001",
+      "decode_only": false
+    },
+    {
+      "name": "shrincs_key_issuance_request_with_descriptor",
+      "description": "SHRINCS Key Issuance request for a signer that checks the path against the descriptor: DESCRIPTOR present (PRESENCE 0x01) with DESCRIPTOR_ALIAS \"main\", DESCRIPTOR present (PRESENCE 0x01) as a BIP-380 descriptor (FORM 0x01) \"mr({pk([00000000/87h/0h/0h]xpub/<0;1>/*),and_v(v:shrincs([00000000/87h/0h/0h/2]<0;1>/*),pk([00000000/87h/0h/0h]xpub/<2;3>/*))})\", POR absent (PRESENCE 0x00), then DERIVATION_PATH m/87'/0'/0'/2, LEG 1 (the change leg of <0;1>), START 0 and END 1 (PRESENCE 0x01 then 4 bytes big-endian).",
+      "direction": "request",
+      "hex": "4249503337370108000101046d61696e01017f6d72287b706b285b30303030303030302f3837682f30682f30685d787075622f3c303b313e2f2a292c616e645f7628763a736872696e6373285b30303030303030302f3837682f30682f30682f325d3c303b313e2f2a292c706b285b30303030303030302f3837682f30682f30685d787075622f3c323b333e2f2a29297d2900048000005780000000800000000000000200000001000000000100000001",
+      "decode_only": false
+    },
+    {
+      "name": "shrincs_key_issuance_request_without_end",
+      "description": "SHRINCS Key Issuance request for a single key: DESCRIPTOR absent (PRESENCE 0x00), DERIVATION_PATH m/87'/0'/0'/2, LEG 0, START 5 (4 bytes big-endian) and END absent (PRESENCE 0x00), so only child index 5 is requested.",
+      "direction": "request",
+      "hex": "42495033373701080001000480000057800000008000000000000002000000000000000500",
+      "decode_only": false
+    },
+    {
+      "name": "shrincs_key_issuance_response",
+      "description": "SHRINCS Key Issuance ok response answering a request with START 0 and END 1: KEYS with COUNT 2, each a 48-byte SHRINCS_KEY without a LENGTH prefix, child index 0 with 48 bytes of 0x22 then child index 1 with 48 bytes of 0x55.",
+      "direction": "response",
+      "hex": "4249503337370188000102222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+      "decode_only": false
+    },
+    {
+      "name": "shrincs_key_issuance_response_one_key",
+      "description": "SHRINCS Key Issuance ok response answering a request without END: KEYS with COUNT 1, the 48-byte SHRINCS_KEY of child index START, 48 bytes of 0x66.",
+      "direction": "response",
+      "hex": "4249503337370188000101666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+      "decode_only": false
+    }
+  ]
+}

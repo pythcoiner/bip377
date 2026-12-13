@@ -8,7 +8,7 @@ use crate::{
         self, RequestId,
         response::{
             Capabilities, ErrorBody, FirmwareVersion, Networks, NoncesPrepared, Registration,
-            SpScope, State, Unregistered,
+            ShrincsKeysIssued, SpScope, State, Unregistered,
         },
         types::{DLEQ_PROOF_LEN, MUSIG_PUB_NONCE_LEN},
     },
@@ -29,6 +29,7 @@ pub enum Body<B: Backend> {
     Signed(Signed<B>),
     NoncesPrepared(NoncesPrepared),
     Unregistered(Unregistered),
+    ShrincsKeysIssued(ShrincsKeysIssued),
     Error(ErrorBody),
 }
 
@@ -153,6 +154,7 @@ impl<B: Backend> TryFrom<ll::response::Body> for Body<B> {
             ll::response::Body::Signed(signed) => Self::Signed(signed.try_into()?),
             ll::response::Body::NoncesPrepared(nonces) => Self::NoncesPrepared(nonces),
             ll::response::Body::Unregistered(unregistered) => Self::Unregistered(unregistered),
+            ll::response::Body::ShrincsKeysIssued(keys) => Self::ShrincsKeysIssued(keys),
             ll::response::Body::Error(error) => Self::Error(error),
         })
     }

@@ -10,10 +10,11 @@ use core::{
 
 use bip377_ll::ffi::types::{
     AddressUri, Bip388, Buf, Bytes, Descriptor, DescriptorBody, DescriptorValue, Ecdsa, ErrorBody,
-    FirmwareVersion, GetKeys, Info, Keys, List, MusigPartialSig, MusigPubNonce, NoncesPrepared,
-    Path, PrepareNonces, RegisterDescriptor, Registration, Request, RequestBody, Response,
-    ResponseBody, ScanValue, Sign, Signature, SignatureValue, Signed, SignedValue, SpDleqProof,
-    SpEcdhShare, SpKeys, TapKey, TapScript, UnregisterDescriptor, Unregistered, VerifyAddress,
+    FirmwareVersion, GetKeys, Info, IssueShrincsKeys, Keys, List, MusigPartialSig, MusigPubNonce,
+    NoncesPrepared, Path, PrepareNonces, RegisterDescriptor, Registration, Request, RequestBody,
+    Response, ResponseBody, ScanValue, ShrincsKeysIssued, Sign, Signature, SignatureValue, Signed,
+    SignedValue, SpDleqProof, SpEcdhShare, SpKeys, TapKey, TapScript, UnregisterDescriptor,
+    Unregistered, VerifyAddress,
 };
 
 macro_rules! check {
@@ -46,6 +47,7 @@ fn the_c_mirror_matches_the_header() {
         Sign => 40, 8;
         PrepareNonces => 64, 8;
         UnregisterDescriptor => 8, 8;
+        IssueShrincsKeys => 40, 8;
         RequestBody => 64, 8;
         Request => 72, 8;
         FirmwareVersion => 8, 2;
@@ -63,6 +65,8 @@ fn the_c_mirror_matches_the_header() {
         SpDleqProof => 98, 1;
         List<[u8; 66]> => 16, 8;
         NoncesPrepared => 32, 8;
+        List<[u8; 48]> => 16, 8;
+        ShrincsKeysIssued => 16, 8;
         SignatureValue => 168, 8;
         Signature => 176, 8;
         List<Signature> => 16, 8;
@@ -84,6 +88,11 @@ fn the_c_mirror_matches_the_header() {
     assert_eq!(offset_of!(PrepareNonces, start), 48);
     assert_eq!(offset_of!(PrepareNonces, has_end), 52);
     assert_eq!(offset_of!(PrepareNonces, end), 56);
+    assert_eq!(offset_of!(IssueShrincsKeys, derivation_path), 8);
+    assert_eq!(offset_of!(IssueShrincsKeys, leg), 24);
+    assert_eq!(offset_of!(IssueShrincsKeys, start), 28);
+    assert_eq!(offset_of!(IssueShrincsKeys, has_end), 32);
+    assert_eq!(offset_of!(IssueShrincsKeys, end), 36);
     assert_eq!(offset_of!(NoncesPrepared, session_id), 1);
     assert_eq!(offset_of!(NoncesPrepared, session_ref), 5);
     assert_eq!(offset_of!(NoncesPrepared, nonces), 16);

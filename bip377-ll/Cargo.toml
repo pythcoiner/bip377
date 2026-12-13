@@ -45,5 +45,9 @@ name = "nonce_cache"
 required-features = ["coordinator", "signer"]
 
 [[test]]
+name = "shrincs"
+required-features = ["coordinator", "signer"]
+
+[[test]]
 name = "vectors"
 required-features = ["coordinator", "signer"]

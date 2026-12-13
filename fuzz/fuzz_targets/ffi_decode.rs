@@ -153,6 +153,17 @@ unsafe fn request_body(view: &types::Request) -> request::Body {
                 descriptor_alias: unsafe { string(body.descriptor_alias) },
             })
         }
+        MessageType::ShrincsKeyIssuance => {
+            let body = unsafe { view.body.issue_shrincs_keys };
+            request::Body::IssueShrincsKeys(request::IssueShrincsKeys {
+                descriptor: unsafe { body.descriptor.as_ref() }
+                    .map(|item| unsafe { descriptor(item) }),
+                derivation_path: unsafe { path(body.derivation_path) },
+                leg: body.leg,
+                start: body.start,
+                end: optional(body.has_end, body.end),
+            })
+        }
     }
 }
 

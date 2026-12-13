@@ -22,6 +22,7 @@ pub enum Body<B: Backend> {
     Sign(Sign<B>),
     PrepareNonces(PrepareNonces<B>),
     UnregisterDescriptor(UnregisterDescriptor),
+    IssueShrincsKeys(IssueShrincsKeys<B>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +67,15 @@ pub struct PrepareNonces<B: Backend> {
     pub descriptor: Option<Descriptor<B>>,
     pub max_inputs: u32,
     pub derivation_path: B::DerivationPath,
+    pub start: u32,
+    pub end: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueShrincsKeys<B: Backend> {
+    pub descriptor: Option<Descriptor<B>>,
+    pub derivation_path: B::DerivationPath,
+    pub leg: u32,
     pub start: u32,
     pub end: Option<u32>,
 }
@@ -156,6 +166,7 @@ impl<B: Backend> From<&Body<B>> for ll::request::Body {
             Body::UnregisterDescriptor(unregister) => {
                 Self::UnregisterDescriptor(unregister.clone())
             }
+            Body::IssueShrincsKeys(issue) => Self::IssueShrincsKeys(issue.into()),
         }
     }
 }
@@ -193,6 +204,18 @@ impl<B: Backend> From<&PrepareNonces<B>> for ll::request::PrepareNonces {
             derivation_path: B::to_ll_path(&prepare.derivation_path),
             start: prepare.start,
             end: prepare.end,
+        }
+    }
+}
+
+impl<B: Backend> From<&IssueShrincsKeys<B>> for ll::request::IssueShrincsKeys {
+    fn from(issue: &IssueShrincsKeys<B>) -> Self {
+        Self {
+            descriptor: issue.descriptor.as_ref().map(Into::into),
+            derivation_path: B::to_ll_path(&issue.derivation_path),
+            leg: issue.leg,
+            start: issue.start,
+            end: issue.end,
         }
     }
 }

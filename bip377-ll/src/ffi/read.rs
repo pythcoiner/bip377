@@ -11,7 +11,7 @@ use crate::{
     MessageType, RequestId, Response, SignResponseKind,
     ffi::{Error, types},
     response,
-    types::{ExtendedKey, Fingerprint, PublicKey},
+    types::{ExtendedKey, Fingerprint, PublicKey, ShrincsKey},
 };
 
 /// # Safety
@@ -39,6 +39,9 @@ pub unsafe fn response(view: &types::Response) -> Result<Response, Error> {
                     descriptor_alias: string(view.body.unregistered.descriptor_alias)?,
                 })
             }
+            MessageType::ShrincsKeyIssuance => response::Body::ShrincsKeysIssued(
+                shrincs_keys_issued(&view.body.shrincs_keys_issued)?,
+            ),
             MessageType::GetInfo => response::Body::Info(info(&view.body.info)?),
         }
     };
@@ -59,6 +62,23 @@ unsafe fn nonces_prepared(view: &types::NoncesPrepared) -> Result<response::Nonc
     Ok(response::NoncesPrepared {
         session: optional(view.has_session, session)?,
         nonces: view.nonces.as_slice().to_vec(),
+    })
+}
+
+unsafe fn shrincs_keys_issued(
+    view: &types::ShrincsKeysIssued,
+) -> Result<response::ShrincsKeysIssued, Error> {
+    if view.keys.is_absent() {
+        return Err(Error::NullPointer);
+    }
+    Ok(response::ShrincsKeysIssued {
+        keys: view
+            .keys
+            .as_slice()
+            .iter()
+            .copied()
+            .map(ShrincsKey)
+            .collect(),
     })
 }
 

@@ -16,7 +16,7 @@ use crate::{
 #[cfg(feature = "coordinator")]
 use crate::{
     response, sp,
-    types::{ExtendedKey, PublicKey},
+    types::{ExtendedKey, PublicKey, ShrincsKey},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,6 +147,9 @@ fn decode_request(
         MessageType::UnregisterDescriptor => {
             request::Body::UnregisterDescriptor(read_unregister_request(reader)?)
         }
+        MessageType::ShrincsKeyIssuance => {
+            request::Body::IssueShrincsKeys(read_issue_shrincs_keys(reader)?)
+        }
     };
     Ok(Request { id, body })
 }
@@ -192,6 +195,9 @@ fn decode_response(
         }
         MessageType::UnregisterDescriptor => {
             response::Body::Unregistered(read_unregistered_response(reader)?)
+        }
+        MessageType::ShrincsKeyIssuance => {
+            response::Body::ShrincsKeysIssued(read_shrincs_keys_issued(reader)?)
         }
     };
     Ok(Response { id, body })
@@ -298,6 +304,33 @@ fn read_nonces_prepared(reader: &mut Reader<'_>) -> Result<response::NoncesPrepa
         session,
         nonces: reader.take_vec(|r| r.take_array())?,
     })
+}
+
+#[cfg(feature = "signer")]
+fn read_issue_shrincs_keys(reader: &mut Reader<'_>) -> Result<request::IssueShrincsKeys, Error> {
+    let descriptor = reader.take_option(read_descriptor)?;
+    let derivation_path = read_path(reader)?;
+    let leg = reader.take_u32_be()?;
+    let start = reader.take_u32_be()?;
+    let end = reader.take_option(|r| r.take_u32_be())?;
+    let request = request::IssueShrincsKeys {
+        descriptor,
+        derivation_path,
+        leg,
+        start,
+        end,
+    };
+    request.validate()?;
+    Ok(request)
+}
+
+#[cfg(feature = "coordinator")]
+fn read_shrincs_keys_issued(reader: &mut Reader<'_>) -> Result<response::ShrincsKeysIssued, Error> {
+    let response = response::ShrincsKeysIssued {
+        keys: reader.take_vec(read_shrincs_key)?,
+    };
+    response.validate()?;
+    Ok(response)
 }
 
 #[cfg(feature = "coordinator")]
@@ -592,6 +625,11 @@ fn read_capabilites(reader: &mut Reader<'_>) -> Result<response::Capabilities, E
 #[cfg(feature = "coordinator")]
 fn read_pubkey(reader: &mut Reader<'_>) -> Result<PublicKey, Error> {
     Ok(PublicKey(reader.take_array()?))
+}
+
+#[cfg(feature = "coordinator")]
+fn read_shrincs_key(reader: &mut Reader<'_>) -> Result<ShrincsKey, Error> {
+    Ok(ShrincsKey(reader.take_array()?))
 }
 
 #[cfg(feature = "signer")]

@@ -1,8 +1,10 @@
 mod common;
 
 use bip377_ll::{
-    self as protocol, Invalid, Message, decode::Error, reader, request, response,
-    types::Fingerprint,
+    self as protocol, Invalid, Message,
+    decode::Error,
+    reader, request, response,
+    types::{Fingerprint, ShrincsKey},
 };
 use serde_json::Value;
 
@@ -371,6 +373,70 @@ fn nonce_cache_messages() -> Vec<(&'static str, Message)> {
     ]
 }
 
+// a key, and a key of the same signer with its SHRINCS key
+fn mr_descriptor() -> request::DescriptorBody {
+    request::DescriptorBody::Bip380(
+        "mr({pk([00000000/87h/0h/0h]xpub/<0;1>/*),and_v(v:shrincs([00000000/87h/0h/0h/2]<0;1>/*),pk([00000000/87h/0h/0h]xpub/<2;3>/*))})"
+            .to_string(),
+    )
+}
+
+fn shrincs_issuance(leg: u32, start: u32, end: Option<u32>) -> request::IssueShrincsKeys {
+    request::IssueShrincsKeys {
+        descriptor: None,
+        derivation_path: path("m/87'/0'/0'/2"),
+        leg,
+        start,
+        end,
+    }
+}
+
+fn shrincs_key_issuance_messages() -> Vec<(&'static str, Message)> {
+    vec![
+        (
+            "shrincs_key_issuance_request",
+            request(request::Body::IssueShrincsKeys(shrincs_issuance(
+                0,
+                0,
+                Some(1),
+            ))),
+        ),
+        (
+            "shrincs_key_issuance_request_with_descriptor",
+            request(request::Body::IssueShrincsKeys(request::IssueShrincsKeys {
+                descriptor: Some(request::Descriptor {
+                    alias: "main".to_string(),
+                    descriptor: Some(mr_descriptor()),
+                    proof: None,
+                }),
+                ..shrincs_issuance(1, 0, Some(1))
+            })),
+        ),
+        (
+            "shrincs_key_issuance_request_without_end",
+            request(request::Body::IssueShrincsKeys(shrincs_issuance(
+                0, 5, None,
+            ))),
+        ),
+        (
+            "shrincs_key_issuance_response",
+            response(response::Body::ShrincsKeysIssued(
+                response::ShrincsKeysIssued {
+                    keys: vec![ShrincsKey([0x22; 48]), ShrincsKey([0x55; 48])],
+                },
+            )),
+        ),
+        (
+            "shrincs_key_issuance_response_one_key",
+            response(response::Body::ShrincsKeysIssued(
+                response::ShrincsKeysIssued {
+                    keys: vec![ShrincsKey([0x66; 48])],
+                },
+            )),
+        ),
+    ]
+}
+
 fn info(state: response::State) -> response::Info {
     response::Info {
         vendor: "bip".to_string(),
@@ -530,7 +596,7 @@ fn invalid_errors() -> Vec<(&'static str, Error)> {
             "invalid_unreadable_type_request_id",
             Error::Invalid(Invalid::UnreadableRequestId),
         ),
-        ("invalid_type_unknown", Error::UnknownMessageType(0x08)),
+        ("invalid_type_unknown", Error::UnknownMessageType(0x09)),
         ("invalid_status_on_request", Error::ErrorStatusOnRequest),
         ("invalid_truncated", Error::Read(reader::Error::Truncated)),
         (
@@ -563,6 +629,14 @@ fn invalid_errors() -> Vec<(&'static str, Error)> {
         ),
         ("invalid_nonce_response_id_only", Error::UnpairedSession),
         ("invalid_nonce_response_ref_only", Error::UnpairedSession),
+        (
+            "invalid_shrincs_start_after_end",
+            Error::Invalid(Invalid::ReversedChildRange),
+        ),
+        (
+            "invalid_shrincs_keys_empty",
+            Error::Invalid(Invalid::EmptyShrincsKeys),
+        ),
         (
             "invalid_bool",
             Error::Read(reader::Error::InvalidBool(0x02)),
@@ -764,6 +838,14 @@ fn nonce_cache_vectors() {
     check(
         include_str!("../../test_vectors/nonce_cache.json"),
         &nonce_cache_messages(),
+    );
+}
+
+#[test]
+fn shrincs_key_issuance_vectors() {
+    check(
+        include_str!("../../test_vectors/shrincs_key_issuance.json"),
+        &shrincs_key_issuance_messages(),
     );
 }
 

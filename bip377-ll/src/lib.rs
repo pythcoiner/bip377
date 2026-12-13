@@ -175,6 +175,8 @@ pub enum Invalid {
     ReversedExpressionRange,
     SessionRefWithoutId,
     UnreadableRequestId,
+    ReversedChildRange,
+    EmptyShrincsKeys,
 }
 
 impl Invalid {
@@ -216,6 +218,12 @@ impl Invalid {
             }
             Self::EcdsaSignatureLength(_) => {
                 error_info!(512, "ECDSA signature exceeds 73 bytes")
+            }
+            Self::ReversedChildRange => {
+                error_info!(513, "child index range start must not exceed its end")
+            }
+            Self::EmptyShrincsKeys => {
+                error_info!(514, "SHRINCS key issuance response carries no key")
             }
         }
     }
@@ -286,6 +294,7 @@ wire_enum! {
         Signing = 0x05,
         NoncePreparation = 0x06,
         UnregisterDescriptor = 0x07,
+        ShrincsKeyIssuance = 0x08,
         _ => Err(decode::Error::UnknownMessageType),
     }
 }

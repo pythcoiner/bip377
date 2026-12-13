@@ -17,7 +17,7 @@ use bip377_ll::{
     },
     request,
     response::{self, SpScope},
-    types::{DerivationPath, ExtendedKey, Fingerprint, PublicKey},
+    types::{DerivationPath, ExtendedKey, Fingerprint, PublicKey, ShrincsKey},
 };
 
 use common::{FOREIGN_SCAN_KEY, bip380, bip388, sp_foreign_scan_keys, sp_keys};
@@ -148,6 +148,94 @@ fn nonces_prepared_ffi_rejects_an_invalid_session_flag_and_absent_nonces() {
         assert_eq!(
             encode_failure(&nonces_response_view(1, absent)),
             Error::NullPointer.info_owned()
+        );
+    }
+}
+
+#[test]
+fn shrincs_key_issuance_request_exposes_path_leg_and_range() {
+    for (descriptor, end) in [
+        (None, Some(9)),
+        (
+            Some(request::Descriptor {
+                alias: "main".to_string(),
+                descriptor: Some(bip380()),
+                proof: Some(vec![1, 2, 3]),
+            }),
+            None,
+        ),
+    ] {
+        let request = request(request::Body::IssueShrincsKeys(request::IssueShrincsKeys {
+            descriptor: descriptor.clone(),
+            derivation_path: path(),
+            leg: 1,
+            start: 2,
+            end,
+        }));
+        unsafe {
+            let handle = view(&request);
+            assert_eq!((*handle).id, ID);
+            assert_eq!((*handle).message_type, 0x08);
+            let body = (*handle).body.issue_shrincs_keys;
+            match descriptor {
+                Some(_) => {
+                    let descriptor = *body.descriptor;
+                    assert_eq!(text(descriptor.alias), "main");
+                    assert_eq!(
+                        (*descriptor.body).tag,
+                        request::DescriptorForm::Bip380.value()
+                    );
+                    assert_eq!(descriptor.proof.as_slice(), &[1, 2, 3]);
+                }
+                None => assert!(body.descriptor.is_null()),
+            }
+            assert_eq!(
+                body.derivation_path.as_slice(),
+                [0x8000_0030, 0x8000_0000, 7]
+            );
+            assert_eq!(body.leg, 1);
+            assert_eq!(body.start, 2);
+            assert_eq!(body.has_end, u8::from(end.is_some()));
+            assert_eq!(body.end, end.unwrap_or_default());
+            bip377_request_free(handle);
+        }
+    }
+}
+
+fn shrincs_keys_view(keys: types::List<[u8; 48]>) -> types::Response {
+    response_view(
+        MessageType::ShrincsKeyIssuance.value(),
+        false,
+        types::ResponseBody {
+            shrincs_keys_issued: types::ShrincsKeysIssued { keys },
+        },
+    )
+}
+
+#[test]
+fn shrincs_keys_issued_response_encodes_every_key() {
+    let keys = [[0x22; 48], [0x55; 48]];
+    unsafe {
+        assert_eq!(
+            encoded(&shrincs_keys_view(list_view(&keys))),
+            Response {
+                id: id(),
+                body: response::Body::ShrincsKeysIssued(response::ShrincsKeysIssued {
+                    keys: keys.map(ShrincsKey).to_vec(),
+                }),
+            }
+        );
+        let absent = types::List {
+            ptr: ptr::null(),
+            len: 2,
+        };
+        assert_eq!(
+            encode_failure(&shrincs_keys_view(absent)),
+            Error::NullPointer.info_owned()
+        );
+        assert_eq!(
+            encode_failure(&shrincs_keys_view(list_view(&keys[..0]))),
+            Invalid::EmptyShrincsKeys.info_owned()
         );
     }
 }

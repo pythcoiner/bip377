@@ -13,6 +13,7 @@ pub const DLEQ_PROOF_LEN: usize = 64;
 pub const SCHNORR_SIGNATURE_LEN: usize = 64;
 /// A DER-encoded ECDSA signature (at most 72 bytes) followed by its sighash type byte.
 pub const ECDSA_SIGNATURE_MAX_LEN: usize = 73;
+pub const SHRINCS_KEY_LEN: usize = 48;
 
 /// BIP-32 child numbers with the hardened bit set, exactly as they sit on the wire.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,6 +29,9 @@ pub struct Fingerprint(pub [u8; FINGERPRINT_LEN]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PublicKey(pub [u8; PUBLIC_KEY_LEN]);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShrincsKey(pub [u8; SHRINCS_KEY_LEN]);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct SecretKey(pub [u8; SECRET_KEY_LEN]);

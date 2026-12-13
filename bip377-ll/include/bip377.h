@@ -30,6 +30,7 @@ extern "C" {
 #define BIP377_TAP_LEAF_HASH_LEN 32
 #define BIP377_DLEQ_PROOF_LEN 64
 #define BIP377_SCHNORR_SIGNATURE_LEN 64 /* 65 with a sighash type byte */
+#define BIP377_SHRINCS_KEY_LEN 48
 
 /* Sizes and limits stay macros: they are array dimensions and a consumer may want
  * them in an #if. Everything a field can hold is an enum below.
@@ -49,7 +50,8 @@ enum bip377_message_type {
     BIP377_MESSAGE_ADDRESS_VERIFICATION = 0x04,
     BIP377_MESSAGE_SIGNING = 0x05,
     BIP377_MESSAGE_NONCE_PREPARATION = 0x06,
-    BIP377_MESSAGE_UNREGISTER_DESCRIPTOR = 0x07
+    BIP377_MESSAGE_UNREGISTER_DESCRIPTOR = 0x07,
+    BIP377_MESSAGE_SHRINCS_KEY_ISSUANCE = 0x08
 };
 
 enum bip377_capability {
@@ -210,7 +212,9 @@ enum bip377_status {
     BIP377_ERR_SESSION_REF_WITHOUT_ID = 509,
     BIP377_ERR_UNREADABLE_REQUEST_ID = 510,
     BIP377_ERR_NUMBERED_STABLE_RELEASE = 511,
-    BIP377_ERR_ECDSA_SIGNATURE_LENGTH = 512
+    BIP377_ERR_ECDSA_SIGNATURE_LENGTH = 512,
+    BIP377_ERR_REVERSED_CHILD_RANGE = 513,
+    BIP377_ERR_EMPTY_SHRINCS_KEYS = 514
 };
 
 /* A borrowed run of items. A NULL ptr means the field is absent, which is distinct
@@ -330,6 +334,17 @@ typedef struct {
     uint32_t end;
 } bip377_prepare_nonces;
 
+/* start..=end: child indexes, start <= end; start alone without end. The key of child
+ * index i is the SHRINCS key at derivation_path / leg / i. */
+typedef struct {
+    const bip377_descriptor *descriptor; /* NULL when absent */
+    bip377_path derivation_path;         /* the key origin, from the master key */
+    uint32_t leg;
+    uint32_t start;
+    uint8_t has_end; /* 0 or 1 */
+    uint32_t end;
+} bip377_issue_shrincs_keys;
+
 typedef union {
     bip377_get_keys get_keys;
     bip377_register_descriptor register_descriptor;
@@ -337,6 +352,7 @@ typedef union {
     bip377_sign sign;
     bip377_prepare_nonces prepare_nonces;
     bip377_unregister_descriptor unregister_descriptor;
+    bip377_issue_shrincs_keys issue_shrincs_keys;
 } bip377_request_body;
 
 typedef struct {
@@ -452,6 +468,20 @@ typedef struct {
     bip377_pub_nonce_list nonces;
 } bip377_nonces_prepared;
 
+typedef struct {
+    uint8_t bytes[BIP377_SHRINCS_KEY_LEN];
+} bip377_shrincs_key;
+
+typedef struct {
+    const bip377_shrincs_key *ptr;
+    size_t len;
+} bip377_shrincs_key_list;
+
+/* keys: never empty, the one of child index start + j of the request at j. */
+typedef struct {
+    bip377_shrincs_key_list keys;
+} bip377_shrincs_keys_issued;
+
 typedef union {
     bip377_ecdsa ecdsa;
     bip377_tap_key tap_key;
@@ -495,6 +525,7 @@ typedef union {
     bip377_signed signed_body;
     bip377_nonces_prepared nonces_prepared;
     bip377_unregistered unregistered;
+    bip377_shrincs_keys_issued shrincs_keys_issued;
     bip377_info info;
     bip377_error_body error;
 } bip377_response_body;

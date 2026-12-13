@@ -170,10 +170,10 @@ fn decode_rejects_an_unknown_message_type() {
 }
 
 #[test]
-fn decode_rejects_the_reserved_message_type_eight() {
+fn decode_rejects_the_reserved_message_type_nine() {
     let mut bytes = encode_request(&get_keys_request()).unwrap();
-    bytes[MSG_TYPE_OFFSET] = 0x08;
-    assert_eq!(decode(&bytes), Err(decode::Error::UnknownMessageType(0x08)));
+    bytes[MSG_TYPE_OFFSET] = 0x09;
+    assert_eq!(decode(&bytes), Err(decode::Error::UnknownMessageType(0x09)));
 }
 
 #[test]
@@ -494,6 +494,8 @@ fn every_error_message_is_terminated_and_uniquely_coded() {
         Invalid::ReversedExpressionRange,
         Invalid::SessionRefWithoutId,
         Invalid::UnreadableRequestId,
+        Invalid::ReversedChildRange,
+        Invalid::EmptyShrincsKeys,
     ];
 
     let mut infos = Vec::new();

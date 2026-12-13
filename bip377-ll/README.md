@@ -10,8 +10,8 @@ The crate is `no_std` plus `alloc` and pulls no dependency in its default
 configuration, so a bare-metal signer can vendor it as-is. `bitcoin` types are
 deliberately absent: every one of them is a fixed-size array or an opaque blob on the
 wire, so the codec carries `ExtendedKey([u8; 78])`, `Fingerprint([u8; 4])`,
-`PublicKey([u8; 33])`, `SecretKey([u8; 32])`, `DerivationPath(Vec<u32>)` and a plain
-`Vec<u8>` for the PSBT.
+`PublicKey([u8; 33])`, `SecretKey([u8; 32])`, `ShrincsKey([u8; 48])`,
+`DerivationPath(Vec<u32>)` and a plain `Vec<u8>` for the PSBT.
 That keeps `secp256k1-sys` and its vendored C off the firmware build.
 
 The conversions between those types and the `bitcoin` ones live in the
@@ -83,6 +83,14 @@ Unregister Descriptor (`0x07`) uses `request::Body::UnregisterDescriptor` and
 `response::Body::Unregistered`, each carrying only the alias, with the same 32-byte
 bound as Register Descriptor.
 
+SHRINCS Key Issuance (`0x08`) uses `request::Body::IssueShrincsKeys` and
+`response::Body::ShrincsKeysIssued`. The request carries an optional descriptor (the
+`request::Descriptor` Signing uses), the origin path of the SHRINCS key expression,
+the leg and a child index with an optional inclusive end; the response carries the
+48-byte SHRINCS public keys in child index order. Check
+`Capabilities::supports_shrincs()` (bits 9 and 10) first. Both encode and decode
+reject a range whose start exceeds its end, and a response without a key.
+
 Get Info (`0x01`) uses `request::Body::GetInfo`, which carries no body, and
 `response::Body::Info`. Both encode and decode reject a `max_alias` above 32 and a
 `fingerprint` when `state` is not `State::Ready`; an unknown state decodes to
@@ -130,10 +138,10 @@ field from BIP-377; they report local decode, encode, or FFI failures.
 
 A message breaking a protocol rule is refused alike by the encoder and the
 decoder, with a `500..599` code exposed as `Invalid`. The C request union
-includes `prepare_nonces`; a Get Info request has no body and leaves it unused.
-The response union includes `nonces_prepared` and `info`. Consumers must rebuild
-against the updated header whenever the unions change. Pointer ownership is
-unchanged.
+includes `prepare_nonces` and `issue_shrincs_keys`; a Get Info request has no body
+and leaves it unused. The response union includes `nonces_prepared`,
+`shrincs_keys_issued` and `info`. Consumers must rebuild against the updated header
+whenever the unions change. Pointer ownership is unchanged.
 
 A `staticlib` needs a global allocator and a panic handler, which a library cannot
 supply, so link this crate as an rlib from your own staticlib crate:

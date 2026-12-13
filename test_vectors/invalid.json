@@ -34,9 +34,9 @@
     },
     {
       "name": "invalid_type_unknown",
-      "description": "get_info_request with MSG_TYPE 0x08: TYPE 0x08 is past the last defined type.",
+      "description": "get_info_request with MSG_TYPE 0x09: TYPE 0x09 is past the last defined type.",
       "direction": "request",
-      "hex": "42495033373701080001",
+      "hex": "42495033373701090001",
       "decode_only": true,
       "decode_error": true
     },
@@ -125,6 +125,22 @@
       "description": "nonce_preparation_response_new_session with SESSION_ID absent (PRESENCE 0x00, its 4 bytes removed), so it carries SESSION_REF alone.",
       "direction": "response",
       "hex": "4249503337370186000100015252525204222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777",
+      "decode_only": true,
+      "decode_error": true
+    },
+    {
+      "name": "invalid_shrincs_start_after_end",
+      "description": "shrincs_key_issuance_request with START raised from 0 to 2 while END stays 1, so START exceeds END.",
+      "direction": "request",
+      "hex": "4249503337370108000100048000005780000000800000000000000200000000000000020100000001",
+      "decode_only": true,
+      "decode_error": true
+    },
+    {
+      "name": "invalid_shrincs_keys_empty",
+      "description": "shrincs_key_issuance_response with KEYS COUNT lowered from 2 to 0 and both keys dropped, so KEYS is empty.",
+      "direction": "response",
+      "hex": "4249503337370188000100",
       "decode_only": true,
       "decode_error": true
     },

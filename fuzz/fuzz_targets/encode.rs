@@ -8,7 +8,7 @@ use bip377_ll::{
         self, Capabilities, ErrorBody, FirmwareVersion, Info, Networks, ReleaseFlag,
         SignatureEntry, SpScope, State,
     },
-    types::{DerivationPath, ExtendedKey, Fingerprint, PublicKey, SecretKey},
+    types::{DerivationPath, ExtendedKey, Fingerprint, PublicKey, SecretKey, ShrincsKey},
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -109,14 +109,15 @@ impl Builder<'_> {
     }
 
     fn message_type(&mut self) -> MessageType {
-        match self.u8() % 7 {
+        match self.u8() % 8 {
             0 => MessageType::GetInfo,
             1 => MessageType::GetKeys,
             2 => MessageType::RegisterDescriptor,
             3 => MessageType::AddressVerification,
             4 => MessageType::Signing,
             5 => MessageType::NoncePreparation,
-            _ => MessageType::UnregisterDescriptor,
+            6 => MessageType::UnregisterDescriptor,
+            _ => MessageType::ShrincsKeyIssuance,
         }
     }
 
@@ -169,6 +170,15 @@ impl Builder<'_> {
             MessageType::UnregisterDescriptor => {
                 request::Body::UnregisterDescriptor(request::UnregisterDescriptor {
                     descriptor_alias: self.alias(),
+                })
+            }
+            MessageType::ShrincsKeyIssuance => {
+                request::Body::IssueShrincsKeys(request::IssueShrincsKeys {
+                    descriptor: self.option(Self::descriptor),
+                    derivation_path: self.path(),
+                    leg: self.u32(),
+                    start: self.u32(),
+                    end: self.option(Self::u32),
                 })
             }
         };
@@ -255,6 +265,11 @@ impl Builder<'_> {
                 MessageType::UnregisterDescriptor => {
                     response::Body::Unregistered(response::Unregistered {
                         descriptor_alias: self.alias(),
+                    })
+                }
+                MessageType::ShrincsKeyIssuance => {
+                    response::Body::ShrincsKeysIssued(response::ShrincsKeysIssued {
+                        keys: self.vec(|builder| ShrincsKey(builder.array())),
                     })
                 }
             }

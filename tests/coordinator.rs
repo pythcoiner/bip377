@@ -19,7 +19,7 @@ use bip377::{
         secp256k1, taproot,
         transaction::Version,
     },
-    ll::{self, MessageType, RequestId, SignResponseKind},
+    ll::{self, MessageType, RequestId, SignResponseKind, types::ShrincsKey},
     request, response,
 };
 use bwk_address::{
@@ -349,6 +349,36 @@ fn unregister_descriptor_request_encodes() {
 }
 
 #[test]
+fn issue_shrincs_keys_request_encodes() {
+    assert_eq!(
+        sent(request::Body::IssueShrincsKeys(request::IssueShrincsKeys {
+            descriptor: Some(request::Descriptor {
+                alias: "main".to_string(),
+                descriptor: Some(request::DescriptorBody::Bip380(descriptor())),
+                proof: None,
+            }),
+            derivation_path: path("m/87'/0'/0'/2"),
+            leg: 1,
+            start: 4,
+            end: Some(5),
+        })),
+        ll::request::Body::IssueShrincsKeys(ll::request::IssueShrincsKeys {
+            descriptor: Some(ll::request::Descriptor {
+                alias: "main".to_string(),
+                descriptor: Some(ll::request::DescriptorBody::Bip380(
+                    descriptor().to_string()
+                )),
+                proof: None,
+            }),
+            derivation_path: common::path("m/87'/0'/0'/2"),
+            leg: 1,
+            start: 4,
+            end: Some(5),
+        })
+    );
+}
+
+#[test]
 fn encode_request_reports_the_codec_error() {
     let body = request::Body::PrepareNonces(request::PrepareNonces {
         session_id: None,
@@ -452,6 +482,9 @@ fn plain_responses_decode_unchanged() {
     let unregistered = ll::response::Unregistered {
         descriptor_alias: "main".to_string(),
     };
+    let shrincs_keys = ll::response::ShrincsKeysIssued {
+        keys: vec![ShrincsKey([0x15; 48])],
+    };
     let error = ll::response::ErrorBody {
         message_type: MessageType::Signing,
         error: ll::response::Error::UserDeclined,
@@ -468,6 +501,10 @@ fn plain_responses_decode_unchanged() {
     assert_eq!(
         received(ll::response::Body::Unregistered(unregistered.clone())).unwrap(),
         response::Body::Unregistered(unregistered)
+    );
+    assert_eq!(
+        received(ll::response::Body::ShrincsKeysIssued(shrincs_keys.clone())).unwrap(),
+        response::Body::ShrincsKeysIssued(shrincs_keys)
     );
     assert_eq!(
         received(ll::response::Body::Error(error.clone())).unwrap(),

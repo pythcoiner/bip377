@@ -118,6 +118,16 @@ impl Keep {
                     descriptor_alias: self.string(&body.descriptor_alias)?,
                 },
             },
+            request::Body::IssueShrincsKeys(body) => types::RequestBody {
+                issue_shrincs_keys: types::IssueShrincsKeys {
+                    descriptor: self.optional_descriptor(body.descriptor.as_ref())?,
+                    derivation_path: self.path(&body.derivation_path),
+                    leg: body.leg,
+                    start: body.start,
+                    has_end: body.end.is_some().into(),
+                    end: body.end.unwrap_or_default(),
+                },
+            },
             // no arm describes an empty body, so C never reads the union
             // SAFETY: every arm is plain data or raw pointers, valid when zeroed
         })

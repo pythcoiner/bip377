@@ -9,7 +9,7 @@ use crate::{Request, request, types::DerivationPath};
 #[cfg(feature = "signer")]
 use crate::{
     Response, SignResponseKind, response, sp,
-    types::{ExtendedKey, PublicKey, TAP_LEAF_HASH_LEN},
+    types::{ExtendedKey, PublicKey, ShrincsKey, TAP_LEAF_HASH_LEN},
 };
 
 #[cfg(feature = "signer")]
@@ -133,6 +133,7 @@ fn encode_request_body(out: &mut Vec<u8>, body: &request::Body) -> Result<(), Er
         request::Body::UnregisterDescriptor(request) => {
             write_descriptor_alias(out, &request.descriptor_alias)
         }
+        request::Body::IssueShrincsKeys(request) => encode_issue_shrincs_keys(out, request),
     }
 }
 
@@ -148,6 +149,7 @@ fn encode_response_body(out: &mut Vec<u8>, body: &response::Body) -> Result<(), 
         response::Body::Unregistered(response) => {
             write_descriptor_alias(out, &response.descriptor_alias)
         }
+        response::Body::ShrincsKeysIssued(response) => encode_shrincs_keys_issued(out, response),
         response::Body::Error(response) => encode_error_response(out, response),
     }
 }
@@ -219,6 +221,31 @@ fn encode_nonces_prepared(
         write_array,
     )?;
     write_vec(out, &response.nonces, write_array)
+}
+
+#[cfg(feature = "coordinator")]
+fn encode_issue_shrincs_keys(
+    out: &mut Vec<u8>,
+    request: &request::IssueShrincsKeys,
+) -> Result<(), Error> {
+    request.validate()?;
+    write_option(out, request.descriptor.as_ref(), write_descriptor)?;
+    write_path(out, &request.derivation_path)?;
+    out.extend_from_slice(&request.leg.to_be_bytes());
+    out.extend_from_slice(&request.start.to_be_bytes());
+    write_option(out, request.end.as_ref(), |out, end| {
+        out.extend_from_slice(&end.to_be_bytes());
+        Ok(())
+    })
+}
+
+#[cfg(feature = "signer")]
+fn encode_shrincs_keys_issued(
+    out: &mut Vec<u8>,
+    response: &response::ShrincsKeysIssued,
+) -> Result<(), Error> {
+    response.validate()?;
+    write_vec(out, &response.keys, write_shrincs_key)
 }
 
 #[cfg(feature = "signer")]
@@ -532,6 +559,11 @@ fn write_path(out: &mut Vec<u8>, path: &DerivationPath) -> Result<(), Error> {
 fn write_extended_key(out: &mut Vec<u8>, key: &ExtendedKey) -> Result<(), Error> {
     out.extend_from_slice(&key.0);
     Ok(())
+}
+
+#[cfg(feature = "signer")]
+fn write_shrincs_key(out: &mut Vec<u8>, key: &ShrincsKey) -> Result<(), Error> {
+    write_array(out, &key.0)
 }
 
 #[cfg(feature = "signer")]
