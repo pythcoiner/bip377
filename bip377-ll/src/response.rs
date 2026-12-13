@@ -1,7 +1,7 @@
 use alloc::{string::String, vec::Vec};
 
 use crate::{
-    Invalid, MAX_DESCRIPTOR_ALIAS, MessageType, sp,
+    Invalid, MAX_DESCRIPTOR_ALIAS, MessageType, shrincs, sp,
     types::{
         DLEQ_PROOF_LEN, ECDSA_SIGNATURE_MAX_LEN, ExtendedKey, Fingerprint, MUSIG_PARTIAL_SIG_LEN,
         MUSIG_PUB_NONCE_LEN, PublicKey, SCHNORR_SIGNATURE_LEN, ShrincsKey,
@@ -312,6 +312,7 @@ wire_enum! {
         MusigPartialSig = 0x05,
         SpEcdhShare = 0x06,
         SpDleqProof = 0x07,
+        Shrincs = 0x08,
         _ => Unknown,
     }
 }
@@ -359,6 +360,14 @@ pub enum SignatureEntry {
         scan_key: PublicKey,
         proof: [u8; DLEQ_PROOF_LEN],
     },
+    Shrincs {
+        input_index: u32,
+        key: ShrincsKey,
+        tap_leaf_hash: [u8; 32],
+        /// The value of `PSBT_IN_SHRINCS_SIG`, with its hash type byte when that is not
+        /// `SIGHASH_DEFAULT`.
+        signature: Vec<u8>,
+    },
     /// An entry whose kind this codec does not know. It is kept rather than dropped so
     /// a consumer sees it and a relay re-encodes the message unchanged.
     Unknown {
@@ -378,6 +387,7 @@ impl SignatureEntry {
             Self::MusigPartialSig { .. } => SignatureKind::MusigPartialSig.value(),
             Self::SpEcdhShare { .. } => SignatureKind::SpEcdhShare.value(),
             Self::SpDleqProof { .. } => SignatureKind::SpDleqProof.value(),
+            Self::Shrincs { .. } => SignatureKind::Shrincs.value(),
             Self::Unknown { kind, .. } => *kind,
         }
     }
@@ -390,6 +400,7 @@ impl SignatureEntry {
             | Self::TapScript { input_index, .. }
             | Self::MusigPubNonce { input_index, .. }
             | Self::MusigPartialSig { input_index, .. }
+            | Self::Shrincs { input_index, .. }
             | Self::Unknown { input_index, .. } => Some(*input_index),
             Self::SpEcdhShare { scope, .. } | Self::SpDleqProof { scope, .. } => {
                 scope.input_index()
@@ -408,6 +419,7 @@ impl SignatureEntry {
             {
                 Err(Invalid::TaprootSignatureLength(signature.len()))
             }
+            Self::Shrincs { signature, .. } => shrincs::validate_signature(signature),
             _ => Ok(()),
         }
     }

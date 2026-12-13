@@ -8,6 +8,7 @@ use bip377_ll::{
         self, Capabilities, ErrorBody, FirmwareVersion, Info, Networks, ReleaseFlag,
         SignatureEntry, SpScope, State,
     },
+    shrincs,
     types::{DerivationPath, ExtendedKey, Fingerprint, PublicKey, SecretKey, ShrincsKey},
 };
 use libfuzzer_sys::fuzz_target;
@@ -360,8 +361,18 @@ impl Builder<'_> {
         self.bytes_of_len(len)
     }
 
+    /// One byte short of the length the first byte sets up to two past it, so a hash
+    /// type byte and lengths the codec rejects both come up.
+    fn shrincs_signature(&mut self) -> Vec<u8> {
+        let first = self.u8();
+        let len = shrincs::signature_len(first) - 1 + usize::from(self.u8() % 4);
+        let mut signature = vec![first];
+        signature.extend(self.bytes_of_len(len - 1));
+        signature
+    }
+
     fn signature(&mut self) -> SignatureEntry {
-        match self.u8() % 8 {
+        match self.u8() % 9 {
             0 => SignatureEntry::Ecdsa {
                 input_index: self.u32(),
                 public_key: PublicKey(self.array()),
@@ -400,6 +411,12 @@ impl Builder<'_> {
                 scope: self.sp_scope(),
                 scan_key: PublicKey(self.array()),
                 proof: self.array(),
+            },
+            7 => SignatureEntry::Shrincs {
+                input_index: self.u32(),
+                key: ShrincsKey(self.array()),
+                tap_leaf_hash: self.array(),
+                signature: self.shrincs_signature(),
             },
             _ => SignatureEntry::Unknown {
                 input_index: self.u32(),

@@ -496,6 +496,7 @@ fn every_error_message_is_terminated_and_uniquely_coded() {
         Invalid::UnreadableRequestId,
         Invalid::ReversedChildRange,
         Invalid::EmptyShrincsKeys,
+        Invalid::ShrincsSignatureLength(0),
     ];
 
     let mut infos = Vec::new();

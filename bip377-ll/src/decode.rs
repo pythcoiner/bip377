@@ -579,6 +579,17 @@ fn read_signature_fields(
                 proof,
             })
         }
+        response::SignatureKind::Shrincs => {
+            let key = read_shrincs_key(reader)?;
+            let tap_leaf_hash = reader.take_array()?;
+            let signature = reader.take_bytes()?;
+            Ok(response::SignatureEntry::Shrincs {
+                input_index,
+                key,
+                tap_leaf_hash,
+                signature,
+            })
+        }
         response::SignatureKind::Unknown(kind) => Ok(response::SignatureEntry::Unknown {
             input_index,
             kind,

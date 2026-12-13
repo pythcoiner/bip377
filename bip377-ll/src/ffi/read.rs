@@ -205,6 +205,15 @@ unsafe fn signature(view: &types::Signature) -> Result<response::SignatureEntry,
                 proof: value.proof,
             })
         }
+        response::SignatureKind::Shrincs => {
+            let value = view.value.shrincs;
+            Ok(response::SignatureEntry::Shrincs {
+                input_index,
+                key: ShrincsKey(value.key),
+                tap_leaf_hash: value.tap_leaf_hash,
+                signature: bytes(value.signature)?,
+            })
+        }
         response::SignatureKind::Unknown(_) => Err(Error::UnknownTag),
     }
 }

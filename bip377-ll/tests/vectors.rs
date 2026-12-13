@@ -205,6 +205,14 @@ fn sign_request(want_kind: protocol::SignResponseKind, accept_trimmed: bool) -> 
     }))
 }
 
+// A stateful signature of depth 1, 548 bytes, then its hash type byte if any.
+fn shrincs_signature(fill: u8, hash_type: Option<u8>) -> Vec<u8> {
+    let mut signature = vec![0xfe];
+    signature.extend_from_slice(&[fill; 547]);
+    signature.extend(hash_type);
+    signature
+}
+
 fn signing_messages() -> Vec<(&'static str, Message)> {
     vec![
         (
@@ -264,11 +272,34 @@ fn signing_messages() -> Vec<(&'static str, Message)> {
             ))),
         ),
         (
+            "signing_response_shrincs",
+            response(response::Body::Signed(response::Signed::Signatures(vec![
+                response::SignatureEntry::TapScript {
+                    input_index: 0,
+                    xonly_public_key: [0x02; 32],
+                    tap_leaf_hash: [0x03; 32],
+                    signature: vec![0x01; 64],
+                },
+                response::SignatureEntry::Shrincs {
+                    input_index: 0,
+                    key: ShrincsKey([0x15; 48]),
+                    tap_leaf_hash: [0x03; 32],
+                    signature: shrincs_signature(0x04, None),
+                },
+                response::SignatureEntry::Shrincs {
+                    input_index: 1,
+                    key: ShrincsKey([0x15; 48]),
+                    tap_leaf_hash: [0x06; 32],
+                    signature: shrincs_signature(0x05, Some(0x01)),
+                },
+            ]))),
+        ),
+        (
             "signing_response_unknown_sig_kind",
             response(response::Body::Signed(response::Signed::Signatures(vec![
                 response::SignatureEntry::Unknown {
                     input_index: 0,
-                    kind: 0x08,
+                    kind: 0x09,
                     fields: vec![0xde, 0xad, 0xbe, 0xef],
                 },
                 response::SignatureEntry::TapKey {
@@ -705,6 +736,14 @@ fn invalid_errors() -> Vec<(&'static str, Error)> {
             Error::Invalid(Invalid::DuplicateSpProof),
         ),
         ("invalid_sp_global_input_index", Error::GlobalInputIndex(1)),
+        (
+            "invalid_shrincs_signature_hash_type_default",
+            Error::Invalid(Invalid::ShrincsSignatureLength(549)),
+        ),
+        (
+            "invalid_shrincs_signature_short",
+            Error::Invalid(Invalid::ShrincsSignatureLength(547)),
+        ),
         (
             "invalid_get_info_stable_release_number",
             Error::Invalid(Invalid::NumberedStableRelease(0x01)),

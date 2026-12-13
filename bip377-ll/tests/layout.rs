@@ -12,8 +12,8 @@ use bip377_ll::ffi::types::{
     AddressUri, Bip388, Buf, Bytes, Descriptor, DescriptorBody, DescriptorValue, Ecdsa, ErrorBody,
     FirmwareVersion, GetKeys, Info, IssueShrincsKeys, Keys, List, MusigPartialSig, MusigPubNonce,
     NoncesPrepared, Path, PrepareNonces, RegisterDescriptor, Registration, Request, RequestBody,
-    Response, ResponseBody, ScanValue, ShrincsKeysIssued, Sign, Signature, SignatureValue, Signed,
-    SignedValue, SpDleqProof, SpEcdhShare, SpKeys, TapKey, TapScript, UnregisterDescriptor,
+    Response, ResponseBody, ScanValue, Shrincs, ShrincsKeysIssued, Sign, Signature, SignatureValue,
+    Signed, SignedValue, SpDleqProof, SpEcdhShare, SpKeys, TapKey, TapScript, UnregisterDescriptor,
     Unregistered, VerifyAddress,
 };
 
@@ -63,6 +63,7 @@ fn the_c_mirror_matches_the_header() {
         MusigPartialSig => 131, 1;
         SpEcdhShare => 67, 1;
         SpDleqProof => 98, 1;
+        Shrincs => 96, 8;
         List<[u8; 66]> => 16, 8;
         NoncesPrepared => 32, 8;
         List<[u8; 48]> => 16, 8;
@@ -96,6 +97,7 @@ fn the_c_mirror_matches_the_header() {
     assert_eq!(offset_of!(NoncesPrepared, session_id), 1);
     assert_eq!(offset_of!(NoncesPrepared, session_ref), 5);
     assert_eq!(offset_of!(NoncesPrepared, nonces), 16);
+    assert_eq!(offset_of!(Shrincs, signature), 80);
     assert_eq!(offset_of!(SpKeys, spend_path), 8);
     assert_eq!(offset_of!(SpKeys, scan_kind), 24);
     assert_eq!(offset_of!(SpKeys, scan), 32);

@@ -588,6 +588,11 @@ fn an_invalid_psbt_is_refused() {
     assert!(matches!(body, Err(Error::Psbt(_))));
 }
 
+// A stateful SHRINCS signature of depth 1, 548 bytes.
+fn shrincs_signature() -> Vec<u8> {
+    [vec![0xfe], vec![0x04; 547]].concat()
+}
+
 #[test]
 fn every_signature_entry_decodes() {
     let ecdsa_signature = from_hex(ECDSA_SIGNATURE_HEX);
@@ -631,6 +636,12 @@ fn every_signature_entry_decodes() {
             scope: ll::response::SpScope::Global,
             scan_key: ll_public_key(),
             proof: [0xb0; 64],
+        },
+        ll::response::SignatureEntry::Shrincs {
+            input_index: 2,
+            key: ShrincsKey([0x15; 48]),
+            tap_leaf_hash: [0x44; 32],
+            signature: shrincs_signature(),
         },
         ll::response::SignatureEntry::Unknown {
             input_index: 5,
@@ -681,6 +692,12 @@ fn every_signature_entry_decodes() {
                 scope: ll::response::SpScope::Global,
                 scan_key: public_key(),
                 proof: [0xb0; 64],
+            },
+            response::SignatureEntry::Shrincs {
+                input_index: 2,
+                key: ShrincsKey([0x15; 48]),
+                tap_leaf_hash: leaf_hash,
+                signature: shrincs_signature(),
             },
             response::SignatureEntry::Unknown {
                 input_index: 5,

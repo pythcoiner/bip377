@@ -71,8 +71,8 @@ optional origin and an `Xpub`). Registration, NoncesPrepared, Unregistered,
 ShrincsKeysIssued and Error answers carry no `bitcoin` type and are the codec's own
 types from `bip377::ll::response`.
 
-The MuSig2 public nonces, the BIP-374 DLEQ proofs, the SHRINCS public keys, the
-BIP-388 policy template and opaque data (aliases, proofs of registration, nonce session IDs) stay raw. A PSBT
+The MuSig2 public nonces, the BIP-374 DLEQ proofs, the SHRINCS public keys and
+signatures, the BIP-388 policy template and opaque data (aliases, proofs of registration, nonce session IDs) stay raw. A PSBT
 v2 answer fails to convert.
 
 The Address Verification answer is a BIP-321 URI on the wire. `decode_response`

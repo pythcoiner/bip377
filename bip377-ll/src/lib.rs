@@ -154,6 +154,7 @@ pub mod ffi;
 pub mod reader;
 pub mod request;
 pub mod response;
+pub mod shrincs;
 pub mod sp;
 pub mod types;
 
@@ -177,6 +178,7 @@ pub enum Invalid {
     UnreadableRequestId,
     ReversedChildRange,
     EmptyShrincsKeys,
+    ShrincsSignatureLength(usize),
 }
 
 impl Invalid {
@@ -224,6 +226,12 @@ impl Invalid {
             }
             Self::EmptyShrincsKeys => {
                 error_info!(514, "SHRINCS key issuance response carries no key")
+            }
+            Self::ShrincsSignatureLength(_) => {
+                error_info!(
+                    515,
+                    "SHRINCS signature length does not match its first byte"
+                )
             }
         }
     }

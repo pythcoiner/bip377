@@ -2,7 +2,7 @@ mod common;
 
 use bip377_ll::{
     Invalid, Message, MessageType, Request, RequestId, Response, decode, encode, encode_request,
-    encode_response, reader, request, response,
+    encode_response, reader, request, response, shrincs,
     types::{DerivationPath, ShrincsKey},
 };
 
@@ -199,4 +199,110 @@ fn issuance_validation_errors_have_their_own_codes() {
         assert_eq!(decode::Error::Invalid(error).info(), error.info());
         assert!(error.info().message.ends_with('\0'));
     }
+}
+
+fn signature(first: u8, len: usize, last: u8) -> Vec<u8> {
+    let mut signature = vec![0x01; len];
+    if let Some(byte) = signature.last_mut() {
+        *byte = last;
+    }
+    if let Some(byte) = signature.first_mut() {
+        *byte = first;
+    }
+    signature
+}
+
+fn signed(signature: Vec<u8>) -> Response {
+    response(response::Body::Signed(response::Signed::Signatures(vec![
+        response::SignatureEntry::Shrincs {
+            input_index: 1,
+            key: ShrincsKey([0x15; 48]),
+            tap_leaf_hash: [0x16; 32],
+            signature,
+        },
+    ])))
+}
+
+fn compact(bytes: &mut Vec<u8>, len: usize) {
+    match u8::try_from(len) {
+        Ok(len) if len < 0xfd => bytes.push(len),
+        _ => {
+            bytes.push(0xfd);
+            bytes.extend_from_slice(&u16::try_from(len).unwrap().to_le_bytes());
+        }
+    }
+}
+
+// Build malformed entries independently of the validating encoder.
+fn raw_signed(signature: &[u8]) -> Vec<u8> {
+    let mut fields = [0x15; 48].to_vec();
+    fields.extend_from_slice(&[0x16; 32]);
+    compact(&mut fields, signature.len());
+    fields.extend_from_slice(signature);
+    // KIND signatures, then one SIG_ENTRY for input 1 of SIG_KIND 0x08
+    let mut bytes = b"BIP377\x01\x85\x12\x34\x02\x01\x00\x00\x00\x01\x08".to_vec();
+    compact(&mut bytes, fields.len());
+    bytes.extend_from_slice(&fields);
+    bytes
+}
+
+#[test]
+fn shrincs_signature_length_follows_its_first_byte() {
+    for (first, len) in [
+        (0xff, 5777),
+        (0xfe, 548),
+        (0xf7, 660),
+        (0xf6, 677),
+        (0xc0, 1547),
+        (0xbf, 1563),
+        (0x00, 4619),
+    ] {
+        assert_eq!(shrincs::signature_len(first), len, "{first:#x}");
+    }
+}
+
+#[test]
+fn shrincs_signatures_round_trip_with_and_without_a_hash_type() {
+    for (first, len) in [(0xff, 5777), (0xfe, 548), (0xbf, 1563), (0x00, 4619)] {
+        for (len, last) in [(len, 0x00), (len + 1, 0x01), (len + 1, 0x83)] {
+            let signature = signature(first, len, last);
+            let response = signed(signature.clone());
+            let bytes = encode_response(&response).unwrap();
+            assert_eq!(bytes, raw_signed(&signature));
+            assert_eq!(decode(&bytes).unwrap(), Message::Response(response));
+        }
+    }
+}
+
+#[test]
+fn shrincs_signatures_of_another_length_are_rejected_in_both_directions() {
+    for signature in [
+        vec![],
+        signature(0xfe, 547, 0x01),
+        signature(0xfe, 549, 0x00),
+        signature(0xfe, 550, 0x01),
+        signature(0xff, 5776, 0x01),
+        signature(0xff, 5778, 0x00),
+        signature(0xff, 5779, 0x01),
+        signature(0x00, 548, 0x01),
+    ] {
+        let error = Invalid::ShrincsSignatureLength(signature.len());
+        assert_eq!(
+            decode(&raw_signed(&signature)),
+            Err(decode::Error::Invalid(error))
+        );
+        assert_eq!(
+            encode_response(&signed(signature)),
+            Err(encode::Error::Invalid(error))
+        );
+    }
+}
+
+#[test]
+fn shrincs_signature_validation_error_has_its_own_code() {
+    let error = Invalid::ShrincsSignatureLength(0);
+    assert_eq!(error.info().code, 515);
+    assert_eq!(encode::Error::Invalid(error).info(), error.info());
+    assert_eq!(decode::Error::Invalid(error).info(), error.info());
+    assert!(error.info().message.ends_with('\0'));
 }

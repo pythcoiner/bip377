@@ -329,6 +329,7 @@ pub union SignatureValue {
     pub musig_partial_sig: MusigPartialSig,
     pub sp_ecdh_share: SpEcdhShare,
     pub sp_dleq_proof: SpDleqProof,
+    pub shrincs: Shrincs,
 }
 
 #[repr(C)]
@@ -390,6 +391,14 @@ pub struct SpDleqProof {
     pub global: u8,
     pub scan_key: [u8; PUBLIC_KEY_LEN],
     pub proof: [u8; DLEQ_PROOF_LEN],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Shrincs {
+    pub key: [u8; SHRINCS_KEY_LEN],
+    pub tap_leaf_hash: [u8; TAP_LEAF_HASH_LEN],
+    pub signature: Bytes,
 }
 
 #[repr(C)]

@@ -105,7 +105,8 @@ enum bip377_signature_kind {
     BIP377_SIGNATURE_MUSIG_PUB_NONCE = 0x04,
     BIP377_SIGNATURE_MUSIG_PARTIAL_SIG = 0x05,
     BIP377_SIGNATURE_SP_ECDH_SHARE = 0x06,
-    BIP377_SIGNATURE_SP_DLEQ_PROOF = 0x07
+    BIP377_SIGNATURE_SP_DLEQ_PROOF = 0x07,
+    BIP377_SIGNATURE_SHRINCS = 0x08
 };
 
 /* Open: a value outside this list is a newer pre-release channel and passes through
@@ -214,7 +215,8 @@ enum bip377_status {
     BIP377_ERR_NUMBERED_STABLE_RELEASE = 511,
     BIP377_ERR_ECDSA_SIGNATURE_LENGTH = 512,
     BIP377_ERR_REVERSED_CHILD_RANGE = 513,
-    BIP377_ERR_EMPTY_SHRINCS_KEYS = 514
+    BIP377_ERR_EMPTY_SHRINCS_KEYS = 514,
+    BIP377_ERR_SHRINCS_SIGNATURE_LENGTH = 515
 };
 
 /* A borrowed run of items. A NULL ptr means the field is absent, which is distinct
@@ -450,6 +452,13 @@ typedef struct {
     uint8_t proof[BIP377_DLEQ_PROOF_LEN]; /* BIP-374 */
 } bip377_sp_dleq_proof;
 
+/* signature: the length its first byte sets, then a non-zero hash type byte or none. */
+typedef struct {
+    uint8_t key[BIP377_SHRINCS_KEY_LEN];
+    uint8_t tap_leaf_hash[BIP377_TAP_LEAF_HASH_LEN];
+    bip377_bytes signature;
+} bip377_shrincs_signature;
+
 typedef struct {
     uint8_t bytes[BIP377_MUSIG_PUB_NONCE_LEN];
 } bip377_pub_nonce;
@@ -490,6 +499,7 @@ typedef union {
     bip377_musig_partial_sig musig_partial_sig;
     bip377_sp_ecdh_share sp_ecdh_share;
     bip377_sp_dleq_proof sp_dleq_proof;
+    bip377_shrincs_signature shrincs;
 } bip377_signature_value;
 
 typedef struct {

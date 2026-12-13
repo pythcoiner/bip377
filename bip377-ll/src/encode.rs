@@ -385,6 +385,7 @@ fn write_signature(out: &mut Vec<u8>, entry: &response::SignatureEntry) -> Resul
         }
         response::SignatureEntry::SpEcdhShare { .. } => write_sp_ecdh_share(&mut fields, entry),
         response::SignatureEntry::SpDleqProof { .. } => write_sp_dleq_proof(&mut fields, entry),
+        response::SignatureEntry::Shrincs { .. } => write_shrincs_signature(&mut fields, entry),
         response::SignatureEntry::Unknown { .. } => write_unknown_signature(&mut fields, entry),
     }?;
     let input_index = entry.input_index().unwrap_or(sp::GLOBAL_INPUT_INDEX);
@@ -519,6 +520,25 @@ fn write_sp_dleq_proof(out: &mut Vec<u8>, entry: &response::SignatureEntry) -> R
     out.extend_from_slice(&scan_key.0);
     out.extend_from_slice(proof);
     Ok(())
+}
+
+#[cfg(feature = "signer")]
+fn write_shrincs_signature(
+    out: &mut Vec<u8>,
+    entry: &response::SignatureEntry,
+) -> Result<(), Error> {
+    let response::SignatureEntry::Shrincs {
+        key,
+        tap_leaf_hash,
+        signature,
+        ..
+    } = entry
+    else {
+        return Err(Error::Unreachable);
+    };
+    write_shrincs_key(out, key)?;
+    out.extend_from_slice(tap_leaf_hash);
+    write_bytes(out, signature)
 }
 
 #[cfg(feature = "signer")]

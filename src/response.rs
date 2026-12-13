@@ -10,7 +10,7 @@ use crate::{
             Capabilities, ErrorBody, FirmwareVersion, Networks, NoncesPrepared, Registration,
             ShrincsKeysIssued, SpScope, State, Unregistered,
         },
-        types::{DLEQ_PROOF_LEN, MUSIG_PUB_NONCE_LEN},
+        types::{DLEQ_PROOF_LEN, MUSIG_PUB_NONCE_LEN, ShrincsKey},
     },
 };
 
@@ -102,6 +102,12 @@ pub enum SignatureEntry<B: Backend> {
         scope: SpScope,
         scan_key: B::PublicKey,
         proof: [u8; DLEQ_PROOF_LEN],
+    },
+    Shrincs {
+        input_index: u32,
+        key: ShrincsKey,
+        tap_leaf_hash: B::TapLeafHash,
+        signature: Vec<u8>,
     },
     Unknown {
         input_index: u32,
@@ -287,6 +293,17 @@ impl<B: Backend> TryFrom<ll::response::SignatureEntry> for SignatureEntry<B> {
                 scope,
                 scan_key: B::from_ll_public_key(&scan_key)?,
                 proof,
+            },
+            WireEntry::Shrincs {
+                input_index,
+                key,
+                tap_leaf_hash,
+                signature,
+            } => Self::Shrincs {
+                input_index,
+                key,
+                tap_leaf_hash: B::from_ll_tap_leaf_hash(&tap_leaf_hash),
+                signature,
             },
             WireEntry::Unknown {
                 input_index,

@@ -1037,6 +1037,8 @@ fn signed_signatures_response_encodes_every_kind() {
         let ecdsa_sig = [0x30; 71];
         let tap_key_sig = [0x01; 64];
         let tap_script_sig = [0x04; 65];
+        let mut shrincs_sig = vec![0x14; 548];
+        shrincs_sig[0] = 0xfe;
         let entries = [
             types::Signature {
                 input_index: 0,
@@ -1138,6 +1140,17 @@ fn signed_signatures_response_encodes_every_kind() {
                     },
                 },
             },
+            types::Signature {
+                input_index: 6,
+                kind: response::SignatureKind::Shrincs.value(),
+                value: types::SignatureValue {
+                    shrincs: types::Shrincs {
+                        key: [0x15; 48],
+                        tap_leaf_hash: [0x16; 32],
+                        signature: list_view(&shrincs_sig),
+                    },
+                },
+            },
         ];
         let view = signatures_view(&entries);
         assert_eq!(
@@ -1191,6 +1204,12 @@ fn signed_signatures_response_encodes_every_kind() {
                     scope: SpScope::Input(5),
                     scan_key: PublicKey([0x11; 33]),
                     proof: [0x13; 64],
+                },
+                response::SignatureEntry::Shrincs {
+                    input_index: 6,
+                    key: ShrincsKey([0x15; 48]),
+                    tap_leaf_hash: [0x16; 32],
+                    signature: shrincs_sig.clone(),
                 },
             ]))
         );
@@ -1395,6 +1414,29 @@ fn encode_rejects_a_taproot_signature_of_another_length() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn encode_rejects_a_shrincs_signature_of_another_length() {
+    unsafe {
+        let mut signature = vec![0x01; 547];
+        signature[0] = 0xfe;
+        let entries = [types::Signature {
+            input_index: 0,
+            kind: response::SignatureKind::Shrincs.value(),
+            value: types::SignatureValue {
+                shrincs: types::Shrincs {
+                    key: [0x15; 48],
+                    tap_leaf_hash: [0x16; 32],
+                    signature: list_view(&signature),
+                },
+            },
+        }];
+        assert_eq!(
+            encode_failure(&signatures_view(&entries)),
+            Invalid::ShrincsSignatureLength(547).info_owned()
+        );
     }
 }
 
