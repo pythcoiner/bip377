@@ -5,8 +5,10 @@ coordinator and a signer exchange (Get Info, Get Keys, Register Descriptor,
 Address Verification, Signing, Nonce Preparation, Unregister Descriptor). The
 format is specified in BIP-377, except the nonce cache (Nonce Preparation and
 one-round MuSig2 Signing), which is ahead of the BIP and described in
-[NONCE_CACHE.md](NONCE_CACHE.md) until it lands there. The encoding is transport
-agnostic, so framing (BBQR) and QR rendering are out of scope.
+[NONCE_CACHE.md](NONCE_CACHE.md) until it lands there. The P2MR and SHRINCS
+extension follows the BIP draft "SHRINCS keys and signatures in signing messages",
+which builds on BIP-377. The encoding is transport agnostic, so framing (BBQR) and
+QR rendering are out of scope.
 
 The codec is imported from bwk.
 

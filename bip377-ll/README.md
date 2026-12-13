@@ -2,8 +2,9 @@
 
 The binary codec for BIP-377, the signing message encoding between a
 coordinator and a signer. [BIP-377](https://github.com/bitcoin/bips/pull/2353) is the authoritative format, extended by the
-nonce cache in [NONCE_CACHE.md](../NONCE_CACHE.md) until it lands in the BIP; this
-crate implements it and nothing else. Framing (BBQR) and QR rendering are out of scope.
+nonce cache in [NONCE_CACHE.md](../NONCE_CACHE.md) until it lands in the BIP and by
+the BIP draft "SHRINCS keys and signatures in signing messages"; this crate
+implements them and nothing else. Framing (BBQR) and QR rendering are out of scope.
 
 The crate is `no_std` plus `alloc` and pulls no dependency in its default
 configuration, so a bare-metal signer can vendor it as-is. `bitcoin` types are

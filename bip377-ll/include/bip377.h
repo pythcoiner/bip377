@@ -61,7 +61,9 @@ enum bip377_capability {
     BIP377_CAPABILITY_SILENT_PAYMENT_ACCOUNTS = 1u << 5,
     BIP377_CAPABILITY_UNREGISTER_DESCRIPTOR = 1u << 6,
     BIP377_CAPABILITY_MUSIG2 = 1u << 7,
-    BIP377_CAPABILITY_NONCE_CACHE = 1u << 8
+    BIP377_CAPABILITY_NONCE_CACHE = 1u << 8,
+    BIP377_CAPABILITY_P2MR = 1u << 9,
+    BIP377_CAPABILITY_SHRINCS = 1u << 10 /* needs BIP377_CAPABILITY_P2MR too */
 };
 
 /* Open: a value outside this list is a newer state, which counts as not ready. To
@@ -357,14 +359,14 @@ typedef struct {
     const char *vendor;
     const char *model;
     bip377_firmware_version version;
-    uint32_t capabilities; /* only the low nine bits may be set */
+    uint32_t capabilities; /* only the low eleven bits may be set */
 } bip377_keys;
 
 typedef struct {
     const char *vendor;
     const char *model;
     bip377_firmware_version version;
-    uint32_t capabilities;   /* only the low nine bits may be set */
+    uint32_t capabilities;   /* only the low eleven bits may be set */
     uint8_t state;           /* BIP377_STATE_* */
     uint8_t networks;        /* BIP377_NETWORK_* bits */
     uint32_t max_message;    /* bytes */

@@ -120,6 +120,8 @@ impl Capabilities {
     pub const UNREGISTER_DESCRIPTOR: u32 = 1 << 6;
     pub const MUSIG2: u32 = 1 << 7;
     pub const NONCE_CACHE: u32 = 1 << 8;
+    pub const P2MR: u32 = 1 << 9;
+    pub const SHRINCS: u32 = 1 << 10;
     /// Every bit this version defines.
     pub const DEFINED: u32 = Self::BIP380_DESCRIPTORS
         | Self::BIP388_WALLET_POLICIES
@@ -129,7 +131,9 @@ impl Capabilities {
         | Self::SILENT_PAYMENT_ACCOUNTS
         | Self::UNREGISTER_DESCRIPTOR
         | Self::MUSIG2
-        | Self::NONCE_CACHE;
+        | Self::NONCE_CACHE
+        | Self::P2MR
+        | Self::SHRINCS;
 
     pub fn supports(self, capability: Capability) -> bool {
         self.0 & capability.bit() != 0
@@ -137,6 +141,12 @@ impl Capabilities {
 
     pub fn supports_nonce_cache(self) -> bool {
         self.supports(Capability::NonceCache)
+    }
+
+    /// SHRINCS keys only sit in `mr()` descriptors, so a SHRINCS request needs the
+    /// P2MR bit too.
+    pub fn supports_shrincs(self) -> bool {
+        self.supports(Capability::P2mr) && self.supports(Capability::Shrincs)
     }
 }
 
@@ -152,10 +162,12 @@ pub enum Capability {
     UnregisterDescriptor,
     Musig2,
     NonceCache,
+    P2mr,
+    Shrincs,
 }
 
 impl Capability {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::Bip380Descriptors,
         Self::Bip388WalletPolicies,
         Self::MiniscriptSegwitV0,
@@ -165,6 +177,8 @@ impl Capability {
         Self::UnregisterDescriptor,
         Self::Musig2,
         Self::NonceCache,
+        Self::P2mr,
+        Self::Shrincs,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -178,6 +192,8 @@ impl Capability {
             Self::UnregisterDescriptor => Capabilities::UNREGISTER_DESCRIPTOR,
             Self::Musig2 => Capabilities::MUSIG2,
             Self::NonceCache => Capabilities::NONCE_CACHE,
+            Self::P2mr => Capabilities::P2MR,
+            Self::Shrincs => Capabilities::SHRINCS,
         }
     }
 }

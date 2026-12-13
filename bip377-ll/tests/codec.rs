@@ -297,8 +297,8 @@ fn decode_rejects_an_oversized_vector_without_allocating_it() {
 #[test]
 fn encode_rejects_reserved_capability_bits() {
     assert_eq!(
-        encode_response(&keys_response(0x0000_0200)),
-        Err(encode::Error::ReservedCapabilityBits(0x0000_0200))
+        encode_response(&keys_response(0x0000_0800)),
+        Err(encode::Error::ReservedCapabilityBits(0x0000_0800))
     );
 }
 
@@ -315,6 +315,24 @@ fn each_capability_reads_its_own_bit() {
     }
     assert_eq!(defined, response::Capabilities::DEFINED);
     assert!(!response::Capabilities(1 << 31).supports(response::Capability::NonceCache));
+}
+
+#[test]
+fn shrincs_needs_the_p2mr_and_shrincs_bits() {
+    assert_eq!(response::Capabilities::P2MR, 0x200);
+    assert_eq!(response::Capabilities::SHRINCS, 0x400);
+    for (mask, supported) in [(0x200, false), (0x400, false), (0x600, true), (0x7ff, true)] {
+        assert_eq!(
+            response::Capabilities(mask).supports_shrincs(),
+            supported,
+            "{mask:#x}"
+        );
+        let response = keys_response(mask);
+        assert_eq!(
+            decode(&encode_response(&response).unwrap()),
+            Ok(Message::Response(response))
+        );
+    }
 }
 
 #[test]
